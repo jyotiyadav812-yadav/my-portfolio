@@ -60,7 +60,7 @@ function App() {
         <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
           <DeleteGuardProvider>
             <Routes>
-            <Route path="/login" element={<Login />} />
+            <Route path="login" element={<Login />} />
             <Route
               element={
                 <ProtectedRoute>
@@ -68,25 +68,25 @@ function App() {
                 </ProtectedRoute>
               }
             >
-              <Route path="admin" element={<Dashboard />} />
-              <Route path="admin/site" element={<Site />} />
-              <Route path="admin/nav" element={<Nav />} />
-              <Route path="admin/profile" element={<Profile />} />
-              <Route path="admin/contact" element={<Contact />} />
-              <Route path="admin/footer" element={<Footer />} />
-              <Route path="admin/style" element={<Style />} />
-              <Route path="admin/skills" element={<Skills />} />
-              <Route path="admin/tools" element={<Tools />} />
-              <Route path="admin/education" element={<Education />} />
-              <Route path="admin/faq" element={<Faq />} />
-              <Route path="admin/projects" element={<Projects />} />
-              <Route path="admin/seo" element={<Seo />} />
-              <Route path="admin/messages" element={<Messages />} />
-              <Route path="admin/admins" element={<Admins />} />
-              <Route path="admin/account" element={<Account />} />
-              <Route path="*" element={<Navigate to="/admin" replace />} />
+              <Route path="" element={<Dashboard />} />
+              <Route path="site" element={<Site />} />
+              <Route path="nav" element={<Nav />} />
+              <Route path="profile" element={<Profile />} />
+              <Route path="contact" element={<Contact />} />
+              <Route path="footer" element={<Footer />} />
+              <Route path="style" element={<Style />} />
+              <Route path="skills" element={<Skills />} />
+              <Route path="tools" element={<Tools />} />
+              <Route path="education" element={<Education />} />
+              <Route path="faq" element={<Faq />} />
+              <Route path="projects" element={<Projects />} />
+              <Route path="seo" element={<Seo />} />
+              <Route path="messages" element={<Messages />} />
+              <Route path="admins" element={<Admins />} />
+              <Route path="account" element={<Account />} />
+              <Route path="*" element={<Navigate to="" replace />} />
             </Route>
-            <Route path="*" element={<Navigate to="/admin" replace />} />
+            <Route path="*" element={<Navigate to="" replace />} />
             </Routes>
           </DeleteGuardProvider>
         </BrowserRouter>

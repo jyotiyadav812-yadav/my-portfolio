@@ -12,7 +12,7 @@ export default function Login() {
   const { login, user, isAdmin, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
-  if (!authLoading && user && isAdmin) return <Navigate to="/admin" replace />;
+  if (!authLoading && user && isAdmin) return <Navigate to="" replace />;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -21,7 +21,7 @@ export default function Login() {
     try {
       const { error: err } = await login(email.trim(), password);
       if (err) setError(err.message || 'Unable to sign in. Check your email and password.');
-      else navigate('/admin', { replace: true });
+      else navigate('', { replace: true });
     } finally {
       setLoading(false);
     }
