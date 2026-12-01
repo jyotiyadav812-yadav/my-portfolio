@@ -5,6 +5,7 @@ const path = require('path');
 const PORT = process.env.PORT || 10000;
 const ROOT = __dirname;
 const PORTFOLIO_DIR = path.join(ROOT, 'portfolio');
+const PUBLIC_DIR = path.join(ROOT, 'public');
 const ADMIN_DIR = path.join(ROOT, 'admin-panel', 'dist');
 
 const MIME = {
@@ -65,10 +66,28 @@ const server = http.createServer((req, res) => {
   }
 
   // Portfolio: static files
-  const filePath = url === '/' ? path.join(PORTFOLIO_DIR, 'index.html') : path.join(PORTFOLIO_DIR, url);
+  let filePath;
+  // Check public/ first for root-level files (e.g., verification files)
+  if (!url.includes('/') || url === '/') {
+    filePath = url === '/' ? path.join(PORTFOLIO_DIR, 'index.html') : path.join(PUBLIC_DIR, url);
+  } else {
+    filePath = path.join(PORTFOLIO_DIR, url);
+  }
   fs.stat(filePath, (err, stats) => {
     if (!err && stats.isFile()) {
       return sendFile(res, filePath);
+    }
+    // Fallback to portfolio/ if not found in public/
+    if (filePath.startsWith(PUBLIC_DIR)) {
+      const portfolioPath = path.join(PORTFOLIO_DIR, url);
+      fs.stat(portfolioPath, (err2, stats2) => {
+        if (!err2 && stats2.isFile()) {
+          return sendFile(res, portfolioPath);
+        }
+        // SPA fallback: serve index.html (portfolio uses hash-based routes)
+        return sendFile(res, path.join(PORTFOLIO_DIR, 'index.html'));
+      });
+      return;
     }
     // SPA fallback: serve index.html (portfolio uses hash-based routes)
     return sendFile(res, path.join(PORTFOLIO_DIR, 'index.html'));
