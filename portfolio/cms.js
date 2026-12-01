@@ -183,6 +183,7 @@
       ['linkedin', 'LinkedIn'],
       ['github', 'GitHub'],
       ['instagram', 'Instagram'],
+      ['health', 'Health'],
     ].forEach(([key, label]) => {
       if (contact[key]) D.links[label] = contact[key];
     });

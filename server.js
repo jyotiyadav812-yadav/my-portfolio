@@ -46,8 +46,9 @@ const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0].split('#')[0];
 
   // Health check
-  if (url === '/health.json') {
-    return sendFile(res, path.join(PORTFOLIO_DIR, 'health.json'));
+  if (url === '/health.json' || url === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    return res.end(JSON.stringify({ status: 'ok' }));
   }
 
   // Admin panel: static assets under /admin

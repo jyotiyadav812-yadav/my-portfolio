@@ -16,7 +16,7 @@ const DEFAULTS = {
   projects: [],
   education: { intro: '', items: [] },
   faq: { items: [] },
-  contact: { email: '', phone: '', linkedin: '', github: '', instagram: '', intro: '', form_note: '', links: {} },
+  contact: { email: '', phone: '', linkedin: '', github: '', instagram: '', health: '', intro: '', form_note: '', links: {} },
   footer: { tagline: '', copyright: '', credit: '', cta_title: '', cta_text: '', logo_url: '', links: [], expertise: [] },
   style: { font: 'Plus Jakarta Sans', primary: '#8B5CF6', accent: '#67DDF5' },
 };

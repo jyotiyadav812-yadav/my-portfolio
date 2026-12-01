@@ -10,6 +10,7 @@ const DEFAULTS = {
   linkedin: '',
   github: '',
   instagram: '',
+  health: '',
   intro: '',
   form_note: '',
 };
@@ -20,6 +21,7 @@ const FIELDS = [
   { key: 'linkedin', label: 'LinkedIn URL', type: 'url', Icon: Link },
   { key: 'github', label: 'GitHub URL', type: 'url', Icon: Link },
   { key: 'instagram', label: 'Instagram URL', type: 'url', Icon: Link },
+  { key: 'health', label: 'Health URL', type: 'url', Icon: Link },
 ];
 
 export default function Contact() {
