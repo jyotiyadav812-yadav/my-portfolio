@@ -57,7 +57,7 @@ function App() {
   return (
     <HelmetProvider>
       <AuthProvider>
-        <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
+          <BrowserRouter basename={import.meta.env.BASE_URL}>
           <DeleteGuardProvider>
             <Routes>
             <Route path="login" element={<Login />} />
@@ -68,7 +68,7 @@ function App() {
                 </ProtectedRoute>
               }
             >
-              <Route path="" element={<Dashboard />} />
+              <Route path="/" element={<Dashboard />} />
               <Route path="site" element={<Site />} />
               <Route path="nav" element={<Nav />} />
               <Route path="profile" element={<Profile />} />

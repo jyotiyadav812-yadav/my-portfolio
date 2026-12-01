@@ -26,31 +26,31 @@ import {
 const groups = [
   {
     label: 'Overview',
-    items: [{ to: '/admin', label: 'Portfolio Editor', Icon: LayoutDashboard, end: true }],
+    items: [{ to: '/', label: 'Portfolio Editor', Icon: LayoutDashboard, end: true }],
   },
   {
     label: 'Content',
     items: [
-      { to: '/admin/site', label: 'Site & Hero', Icon: Sparkles },
-      { to: '/admin/nav', label: 'Navigation', Icon: List },
-      { to: '/admin/profile', label: 'Profile', Icon: User },
-      { to: '/admin/skills', label: 'Skills', Icon: List },
-      { to: '/admin/tools', label: 'AI Tools', Icon: Briefcase },
-      { to: '/admin/projects', label: 'Projects', Icon: Briefcase },
-      { to: '/admin/education', label: 'Education', Icon: GraduationCap },
-      { to: '/admin/faq', label: 'FAQ', Icon: MessageCircle },
+      { to: '/site', label: 'Site & Hero', Icon: Sparkles },
+      { to: '/nav', label: 'Navigation', Icon: List },
+      { to: '/profile', label: 'Profile', Icon: User },
+      { to: '/skills', label: 'Skills', Icon: List },
+      { to: '/tools', label: 'AI Tools', Icon: Briefcase },
+      { to: '/projects', label: 'Projects', Icon: Briefcase },
+      { to: '/education', label: 'Education', Icon: GraduationCap },
+      { to: '/faq', label: 'FAQ', Icon: MessageCircle },
     ],
   },
   {
     label: 'Settings',
     items: [
-      { to: '/admin/contact', label: 'Contact', Icon: Mail },
-      { to: '/admin/footer', label: 'Footer', Icon: LayoutDashboard },
-      { to: '/admin/style', label: 'Style & Fonts', Icon: Palette },
-      { to: '/admin/seo', label: 'SEO', Icon: Search },
-      { to: '/admin/messages', label: 'Messages', Icon: Inbox },
-      { to: '/admin/admins', label: 'Admins', Icon: Shield },
-      { to: '/admin/account', label: 'Account', Icon: KeyRound },
+      { to: '/contact', label: 'Contact', Icon: Mail },
+      { to: '/footer', label: 'Footer', Icon: LayoutDashboard },
+      { to: '/style', label: 'Style & Fonts', Icon: Palette },
+      { to: '/seo', label: 'SEO', Icon: Search },
+      { to: '/messages', label: 'Messages', Icon: Inbox },
+      { to: '/admins', label: 'Admins', Icon: Shield },
+      { to: '/account', label: 'Account', Icon: KeyRound },
     ],
   },
 ];
@@ -100,7 +100,7 @@ export default function Layout() {
         }`}
       >
         <div className="flex h-20 shrink-0 items-center justify-between border-b border-[#B69CFF]/30 px-5">
-          <NavLink to="/admin" onClick={() => setMenuOpen(false)} className="flex min-w-0 items-center gap-3">
+          <NavLink to="/" onClick={() => setMenuOpen(false)} className="flex min-w-0 items-center gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#8B5CF6] to-[#67DDF5] text-sm font-bold text-white shadow-lg shadow-purple-300/50">
               JY
             </span>

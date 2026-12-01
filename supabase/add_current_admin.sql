@@ -1,3 +1,4 @@
+
 insert into public.admin_users (email)
 select email from auth.users
 where email is not null and email <> ''

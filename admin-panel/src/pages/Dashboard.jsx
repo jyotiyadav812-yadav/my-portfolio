@@ -5,12 +5,12 @@ import { supabase } from '../supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
 
 const QUICK_LINKS = [
-  { to: '/admin/profile', label: 'Profile', description: 'Name, about, photos', Icon: User },
-  { to: '/admin/site', label: 'Site & Hero', description: 'Headline, buttons, badges', Icon: Sparkles },
-  { to: '/admin/skills', label: 'Skills', description: 'Skills and marquee', Icon: List },
-  { to: '/admin/messages', label: 'Messages', description: 'Contact submissions', Icon: Inbox },
-  { to: '/admin/projects', label: 'Projects', description: 'Featured work', Icon: Briefcase },
-  { to: '/admin/tools', label: 'Tools', description: 'AI tools showcase', Icon: Sparkles },
+  { to: '/profile', label: 'Profile', description: 'Name, about, photos', Icon: User },
+  { to: '/site', label: 'Site & Hero', description: 'Headline, buttons, badges', Icon: Sparkles },
+  { to: '/skills', label: 'Skills', description: 'Skills and marquee', Icon: List },
+  { to: '/messages', label: 'Messages', description: 'Contact submissions', Icon: Inbox },
+  { to: '/projects', label: 'Projects', description: 'Featured work', Icon: Briefcase },
+  { to: '/tools', label: 'Tools', description: 'AI tools showcase', Icon: Sparkles },
 ];
 
 export default function Dashboard() {

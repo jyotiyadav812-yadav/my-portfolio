@@ -104,7 +104,7 @@ export default function CMS() {
     <div className="min-h-screen bg-[#FFF4FA] flex flex-col" style={{ fontFamily: `var(--admin-font, "${style.font}", system-ui, sans-serif)` }}>
       <div className="flex items-center gap-2 px-5 py-4">
         <button
-          onClick={() => navigate('/admin')}
+          onClick={() => navigate('/')}
           className="flex items-center gap-2 px-3 py-2 rounded-xl border border-[#B69CFF]/40 text-xs font-medium text-[#8B5CF6] hover:bg-[#F3EDFF] transition-all"
         >
           <ArrowLeft size={16} /> Back to editor
