@@ -67,10 +67,16 @@ const server = http.createServer((req, res) => {
 
   // Portfolio: static files
   let filePath;
-  // Check public/ first for root-level files (e.g., verification files)
-  if (!url.includes('/') || url === '/') {
-    filePath = url === '/' ? path.join(PORTFOLIO_DIR, 'index.html') : path.join(PUBLIC_DIR, url);
-  } else {
+  // Root -> portfolio index.html
+  if (url === '/') {
+    filePath = path.join(PORTFOLIO_DIR, 'index.html');
+  }
+  // Single segment (e.g., /googlec3fd358f2290e661.html) -> check public/ first
+  else if (/^\/[^/]+$/.test(url)) {
+    filePath = path.join(PUBLIC_DIR, url);
+  }
+  // Everything else -> portfolio/
+  else {
     filePath = path.join(PORTFOLIO_DIR, url);
   }
   fs.stat(filePath, (err, stats) => {
