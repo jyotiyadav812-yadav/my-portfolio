@@ -5,7 +5,6 @@
     { "src": "/health", "dest": "/api/health.js" },
     { "src": "/admin/(.*)", "dest": "/api/admin/$1" },
     { "src": "/admin", "dest": "/api/admin/index.html" },
-    { "src": "/googlec3fd358f2290e661.html", "dest": "/api/public/googlec3fd358f2290e661.html" },
     { "src": "/(.*)", "dest": "/api/portfolio/$1" }
   ]
 }
