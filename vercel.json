@@ -5,7 +5,6 @@
     { "src": "/health", "headers": { "Content-Type": "application/json" }, "dest": "/portfolio/health.json" },
     { "src": "/admin/(.*)", "dest": "/admin-panel/dist/$1" },
     { "src": "/admin", "dest": "/admin-panel/dist/index.html" },
-    { "src": "/googlec3fd358f2290e661.html", "dest": "/portfolio/googlec3fd358f2290e661.html" },
     { "src": "/(.*)", "dest": "/portfolio/$1" }
   ]
 }
