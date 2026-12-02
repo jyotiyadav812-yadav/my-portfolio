@@ -3,9 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Jyoti Yadav | Aspiring Web Developer & AI Tools Enthusiast</title>
+<title>Jyoti Yadav | Aspiring Web Developer &amp; AI Tools Enthusiast</title>
 <meta name="description" content="Portfolio of Jyoti Yadav: aspiring web developer, AI tools enthusiast and digital creator.">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Jyoti Yadav","jobTitle":"Aspiring Web Developer"}</script>
+<meta name="keywords" content="Jyoti Yadav, web developer, frontend developer, AI tools, digital marketing, video editing, SEO">
+<meta name="author" content="Jyoti Yadav">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://jyotiyadav812-yadav.github.io/my-portfolio/">
+<meta name="theme-color" content="#8B5CF6">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238B5CF6'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='26' font-weight='700' fill='%23fff'%3EJY%3C/text%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Jyoti Yadav">
+<meta property="og:title" content="Jyoti Yadav | Aspiring Web Developer &amp; AI Tools Enthusiast">
+<meta property="og:description" content="Portfolio of Jyoti Yadav: aspiring web developer, AI tools enthusiast and digital creator.">
+<meta property="og:url" content="https://jyotiyadav812-yadav.github.io/my-portfolio/">
+<meta property="og:image" content="https://jyotiyadav812-yadav.github.io/my-portfolio/ogimage.png">
+<meta property="og:image:width" content="1574">
+<meta property="og:image:height" content="703">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Jyoti Yadav | Aspiring Web Developer &amp; AI Tools Enthusiast">
+<meta name="twitter:description" content="Portfolio of Jyoti Yadav: aspiring web developer, AI tools enthusiast and digital creator.">
+<meta name="twitter:image" content="https://jyotiyadav812-yadav.github.io/my-portfolio/ogimage.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Jyoti Yadav","jobTitle":"Aspiring Web Developer","url":"https://jyotiyadav812-yadav.github.io/my-portfolio/","sameAs":["https://www.linkedin.com/in/jyoti-yadav-b5b2a743a","https://github.com/jyotiyadav812-yadav","https://www.instagram.com/yadavjyoti812"]}</script>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
@@ -55,6 +73,7 @@ h1,h2,h3{font-family:'Space Grotesk','Plus Jakarta Sans',sans-serif}
 </head>
 <body>
 <div id="root"></div>
+<script src="blog-fallback.js"></script>
 <script>
 const e=React.createElement,{useState:S,useEffect:E,useRef:Rf}=React;
 const M=window.Motion||{};
@@ -78,11 +97,12 @@ const D={
   ["AI Student Career Agent","A concept for an AI agent that helps students explore career paths.","#B69CFF,#FFD6EA","🧭"],
   ["CSC Centre Website","A website for a Common Service Centre, built with a modern React stack.","#67DDF5,#B69CFF","🌐"]]
 };
+D.blogs = window.PORTFOLIO_FALLBACK_BLOGS || [];
 const SKILLS=[["HTML","Semantic, accessible markup","</>"],["CSS","Layouts, styling & polish","✦"],["JavaScript","Interactive basics","JS"],["Frontend Web Development","Building responsive UIs","◧"],["AI Tools & Prompt Engineering","Getting the best out of AI","AI"],["Video Editing","Stories told in motion","▶"],["Graphic Designing","Eye-catching visuals","◐"],["Digital Marketing","Reaching the right audience","◎"],["SEO","Helping sites get found","⌕"],["Content Creation","Ideas turned into content","✎"],["Website Designing","Clean, modern layouts","◈"],["Social Media Management","Building a presence online","@"],["Creative Problem-Solving","Fresh ideas for real challenges","✧"]];
 
 /* ====== LOGOS (simplified brand marks; swap for official SVGs if desired) ====== */
 const G="url(#g)";
-function Logo({id}){if(D.logoImg&&D.logoImg[id])return e("img",{src:D.logoImg[id],alt:id,className:"w-full h-full rounded-2xl object-contain bg-white"});
+function Logo({id}){if(D.logoImg&&D.logoImg[id])return e("img",{src:D.logoImg[id],alt:id,loading:"lazy",className:"w-full h-full rounded-2xl object-contain bg-white"});
  const P={
   ChatGPT:[ "#10A37F",e("g",{fill:"none",stroke:"#fff",strokeWidth:1.6,strokeLinejoin:"round"},e("path",{d:"M12 3.5l7.4 4.25v8.5L12 20.5l-7.4-4.25v-8.5z"}),e("path",{d:"M12 8l3.6 2v4L12 16l-3.6-2v-4z"}))],
   Gemini:["#fff",e("g",null,e("defs",null,e("linearGradient",{id:"g",x1:0,y1:0,x2:1,y2:1},e("stop",{offset:0,stopColor:"#4285F4"}),e("stop",{offset:.6,stopColor:"#9B72CB"}),e("stop",{offset:1,stopColor:"#D96570"}))),e("path",{fill:G,d:"M12 1C12 7.6 16.4 12 23 12 16.4 12 12 16.4 12 23 12 16.4 7.6 12 1 12 7.6 12 12 7.6 12 1z"}))],
@@ -133,10 +153,11 @@ function Loader(){const[g,setG]=S(false);E(()=>{const t=setTimeout(()=>setG(true
 function Glow(){const r=Rf(null);E(()=>{const m=ev=>{if(r.current)r.current.style.transform=`translate(${ev.clientX-210}px,${ev.clientY-210}px)`};addEventListener("mousemove",m,{passive:true});return()=>removeEventListener("mousemove",m)},[]);return e("div",{id:"glow",ref:r,"aria-hidden":true})}
 function Nav(){
  const [open,setOpen]=S(false),[scrolled,setScrolled]=S(false),[active,setActive]=S("#home");
- const items=D.navItems||[{label:"Home",url:"#home"},{label:"About",url:"#about"},{label:"Skills",url:"#skills"},{label:"AI Tools",url:"#aitools"},{label:"Projects",url:"#projects"},{label:"Education",url:"#education"},{label:"Contact",url:"#contact"},{label:"FAQ",url:"#faq"}];
- E(()=>{const ids=items.map(n=>(n.url||"").replace("#","")).filter(Boolean);
-  const onScroll=()=>{setScrolled(scrollY>12);let cur=ids[0]||"home";for(const id of ids){const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<=140)cur=id}setActive("#"+cur)};
-  const onHash=()=>{if(location.hash)setActive(location.hash)};
+ const base=D.navItems||[{label:"Home",url:"#home"},{label:"About",url:"#about"},{label:"Skills",url:"#skills"},{label:"AI Tools",url:"#aitools"},{label:"Projects",url:"#projects"},{label:"Education",url:"#education"},{label:"Contact",url:"#contact"},{label:"FAQ",url:"#faq"}];
+ const items=base.some(n=>n.url==="#/blog")?base:(()=>{const next=[...base],at=next.findIndex(n=>n.url==="#contact");next.splice(at<0?next.length:at,0,{label:"Blog",url:"#/blog"});return next})();
+ E(()=>{const ids=items.map(n=>(n.url||"").replace("#","")).filter(id=>id&&!id.startsWith("/"));
+  const onScroll=()=>{setScrolled(scrollY>12);if(location.hash.startsWith("#/blog")){setActive("#/blog");return}let cur=ids[0]||"home";for(const id of ids){const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<=140)cur=id}setActive("#"+cur)};
+  const onHash=()=>{if(location.hash)setActive(location.hash.startsWith("#/blog")?"#/blog":location.hash)};
   onScroll();addEventListener("scroll",onScroll,{passive:true});addEventListener("hashchange",onHash);
   return()=>{removeEventListener("scroll",onScroll);removeEventListener("hashchange",onHash)}},[]);
  const link=(n,cls,key)=>e("a",{key:key||n.label,href:n.url,onClick:()=>setOpen(false),"data-active":active===n.url,className:cls+(active===n.url?" font-semibold text-[#8B5CF6]":"")},n.label);
@@ -277,7 +298,7 @@ function Edu(){const rm=useRM(),box=Rf(null),tm=ev=>{if(rm)return;const el=ev.cu
 function Contact(){return e(Sec,{id:"contact",alt:true},e(Head,{k:"Contact",t:"Let's connect"}),e(R,null,e("div",{className:"glass gb rounded-3xl p-8 md:p-12 max-w-2xl mx-auto text-center"},e("p",{className:"text-[#25243A]/70"},D.contactIntro||"Have an idea or opportunity? I'd love to hear from you."),e("a",{href:"mailto:"+D.email,className:"block mt-5 text-xl md:text-2xl font-semibold grad break-all"},D.email),e("a",{href:D.phoneHref||"tel:+919350606197",className:"block mt-3 text-lg font-medium text-[#25243A]/80 hover:text-[#8B5CF6] transition"},"📞 "+D.phone),e("div",{className:"mt-8 flex flex-wrap justify-center gap-3"},Object.entries(D.links).map(([k,v])=>e(Mag,{key:k,href:v},k))))))}
 function ContactForm(){const[f,setF]=S({name:"",email:"",msg:""}),[done,setDone]=S(false),[sending,setSending]=S(false);
  const up=k=>ev=>setF({...f,[k]:ev.target.value});
- const send=async ev=>{ev.preventDefault();setSending(true);await (window.portfolioSendMessage?window.portfolioSendMessage({name:f.name,email:f.email,message:f.msg}):Promise.resolve(false));setSending(false);const a=document.createElement("a");a.href="mailto:"+D.email+"?subject="+encodeURIComponent("Portfolio message from "+f.name)+"&body="+encodeURIComponent("Hi Jyoti,\n\n"+f.msg+"\n\n"+f.name+"\n"+f.email);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();setDone(true)};
+ const send=async ev=>{ev.preventDefault();setSending(true);let ok=false;if(window.portfolioSendMessage)try{ok=await window.portfolioSendMessage({name:f.name,email:f.email,message:f.msg})}catch(e){ok=false};setSending(false);if(ok){setDone(true);return}const a=document.createElement("a");a.href="mailto:"+D.email+"?subject="+encodeURIComponent("Portfolio message from "+f.name)+"&body="+encodeURIComponent("Hi Jyoti,\n\n"+f.msg+"\n\n"+f.name+"\n"+f.email);a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();setDone(true)};
  const inp="w-full rounded-xl bg-white/80 border border-[#B69CFF]/40 px-4 py-3 text-sm outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition mt-1.5";
  return e("div",{id:"faq-form",className:"mt-16"},e(R,null,e("div",{className:"glass gb rounded-3xl p-6 sm:p-10 max-w-3xl mx-auto"},
   e("div",{className:"text-center mb-8"},e("div",{className:"text-4xl fl inline-block","style":{"--d":"5s"}},"✉️"),e("h3",{className:"mt-3 text-2xl sm:text-3xl font-bold"},"Send me a ",e("span",{className:"grad"},"message")),e("p",{className:"mt-2 text-sm text-[#25243A]/70"},D.formNote||"Fill this in and your email app will open with the message ready to send to "+D.email+".")),
@@ -287,7 +308,7 @@ function ContactForm(){const[f,setF]=S({name:"",email:"",msg:""}),[done,setDone]
     e("label",{className:"block text-sm font-medium"},"Your email",e("input",{required:true,type:"email",value:f.email,onChange:up("email"),autoComplete:"email",placeholder:"you@example.com",className:inp}))),
    e("label",{className:"block text-sm font-medium"},"Your message",e("textarea",{required:true,rows:5,value:f.msg,onChange:up("msg"),placeholder:"Write your message here...",className:inp+" resize-y"})),
    e("button",{type:"submit",disabled:sending,className:"justify-self-center px-8 py-3.5 rounded-full font-semibold text-sm text-white bg-gradient-to-r from-[#8B5CF6] to-[#B69CFF] shadow-lg shadow-purple-300/50 hover:shadow-[0_0_34px_rgba(139,92,246,.55)] hover:-translate-y-0.5 transition-all disabled:opacity-60"},sending?"Sending... ✈️":"Send Message ✈️")),
-  done?e("div",{role:"status",className:"mt-6 text-center text-sm text-[#25243A]/75"},"✨ Your email app should open with the message ready. Just press Send! If nothing opens, write to ",e("a",{href:"mailto:"+D.email,className:"font-semibold text-[#8B5CF6]"},D.email)," directly."):null)))}
+  done?e("div",{role:"status",className:"mt-6 text-center text-sm text-[#25243A]/75"},"✨ Message sent successfully! I’ll get back to you soon."):null)))}
 function FAQ(){const[o,setO]=S(0),rm=useRM();
   const q=D.faq&&D.faq.length?D.faq:[
   ["👋","Who is Jyoti Yadav?","I’m an aspiring web developer, AI tools enthusiast and digital creator. I’m currently pursuing a Digital Marketing with AI course and love turning ideas into clean, usable websites."],
@@ -320,18 +341,84 @@ function Footer(){const nav=(D.footerLinks||["About","Skills","AI Tools","Projec
   e("div",{className:"max-w-6xl mx-auto relative z-10"},
    e(R,null,e("div",{className:"glass gb rounded-3xl p-7 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left"},e("div",null,e("h3",{className:"text-2xl md:text-3xl font-bold grad pb-1"},D.footerInfo&&D.footerInfo.cta_title||"Have an idea or opportunity?"),e("p",{className:"mt-2 text-[#25243A]/70"},D.footerInfo&&D.footerInfo.cta_text||"Let's connect and create something great together.")),e(Mag,{href:"mailto:"+D.email,primary:true},"Let's Connect"))),
    e("div",{className:"mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-10 text-center sm:text-left"},
-    e("div",null,e("a",{href:"#home",className:"text-2xl font-bold grad"},D.footerLogo?e("img",{src:D.footerLogo,alt:D.siteName||"Logo",className:"h-10 max-w-[160px] object-contain mx-auto sm:mx-0"}):D.siteName||"Jyoti Yadav"),e("p",{className:"mt-3 text-sm text-[#25243A]/65 max-w-xs mx-auto sm:mx-0 leading-relaxed"},D.footerInfo&&D.footerInfo.tagline||"Aspiring web developer, AI tools explorer and digital creator."),e("div",{className:"mt-5 flex flex-wrap justify-center sm:justify-start gap-2"},social)),
+    e("div",null,e("a",{href:"#home",className:"text-2xl font-bold grad"},D.footerLogo?e("img",{src:D.footerLogo,alt:D.siteName||"Logo",loading:"lazy",className:"h-10 max-w-[160px] object-contain mx-auto sm:mx-0"}):D.siteName||"Jyoti Yadav"),e("p",{className:"mt-3 text-sm text-[#25243A]/65 max-w-xs mx-auto sm:mx-0 leading-relaxed"},D.footerInfo&&D.footerInfo.tagline||"Aspiring web developer, AI tools explorer and digital creator."),e("div",{className:"mt-5 flex flex-wrap justify-center sm:justify-start gap-2"},social)),
     col("Quick Links",e("ul",{className:"space-y-2.5"},nav.map(n=>e("li",{key:n.label},e("a",{href:n.url,className:lk},n.label))))),
     col("Expertise",e("ul",{className:"space-y-2.5"},ex.map(x=>e("li",{key:x},e("a",{href:"#skills",className:lk},x))))),
     col("Contact",e("ul",{className:"space-y-3"},e("li",{className:row},Ic("M4 6h16v12H4zM4 7l8 6 8-6"),e("a",{href:"mailto:"+D.email,className:lk+" break-all"},D.email)),e("li",{className:row},Ic("M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"),e("a",{href:D.phoneHref||"tel:+919350606197",className:lk},D.phone))))),
    e("div",{className:"mt-12 pt-6 border-t border-[#B69CFF]/30 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#25243A]/60"},e("p",null,"© "+new Date().getFullYear()+" "+(D.footerInfo&&D.footerInfo.copyright||"Jyoti Yadav. All rights reserved.")),e("p",{className:"font-medium"},D.footerInfo&&D.footerInfo.credit||"Designed with creativity by Jyoti Yadav"),e("a",{href:"#home",className:"inline-flex items-center gap-2 hover:text-[#8B5CF6] transition"},"Back to top",e("span",{className:"w-8 h-8 rounded-full glass grid place-items-center","aria-hidden":true},"↑")))))}
-function App(){const rm=useRM();
+/* ====== BLOG ====== */
+function blogDate(value){if(!value)return"";const d=new Date(String(value).length<=10?value+"T00:00:00":value);if(isNaN(d.getTime()))return String(value);return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}
+function blogInline(text){return String(text||"").split(/(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g).filter(Boolean).map((part,i)=>{
+ if(part.startsWith("**")&&part.endsWith("**"))return e("strong",{key:i,className:"font-bold"},part.slice(2,-2));
+ if(part.startsWith("`")&&part.endsWith("`"))return e("code",{key:i,className:"rounded bg-[#F3EDFF] px-1.5 py-0.5 text-[.9em] text-[#5B2FD6]"},part.slice(1,-1));
+ if(part.startsWith("*")&&part.endsWith("*"))return e("em",{key:i},part.slice(1,-1));
+ return part},)}
+function BlogBody({post}){
+ const raw=String(post&&post.content||"").trim();
+ if(!raw)return e("p",null,"Content coming soon.");
+ const blocks=raw.split(/\n{2,}/);
+ return blocks.map((block,idx)=>{
+  const lines=block.split("\n").map(l=>l.trim()).filter(Boolean);
+  if(!lines.length)return null;
+  if(/^#{1,3}\s+/.test(lines[0])){
+   const level=(lines[0].match(/^#+/)||["#"])[0].length,txt=lines[0].replace(/^#{1,3}\s+/,"");
+   const tag=level===1?"h2":level===2?"h3":"h4",cls=level===1?"text-2xl sm:text-3xl":level===2?"text-xl sm:text-2xl":"text-lg";
+   return e(tag,{key:idx,className:cls+" font-bold mt-8 mb-3 first:mt-0"},blogInline(txt))}
+  if(lines.every(l=>/^[-*]\s+/.test(l)))return e("ul",{key:idx,className:"my-5 space-y-2.5 pl-1"},lines.map((l,i)=>e("li",{key:i,className:"flex gap-2.5"},e("span",{className:"mt-[.55em] w-1.5 h-1.5 shrink-0 rounded-full bg-[#8B5CF6]"}),e("span",null,blogInline(l.replace(/^[-*]\s+/,""))))));
+  if(lines.every(l=>/^\d+[.)]\s+/.test(l)))return e("ol",{key:idx,className:"my-5 space-y-2.5 list-decimal pl-6"},lines.map((l,i)=>e("li",{key:i},blogInline(l.replace(/^\d+[.)]\s+/,"")))));
+  if(lines[0].startsWith("> "))return e("blockquote",{key:idx,className:"my-6 rounded-r-2xl border-l-4 border-[#8B5CF6] bg-[#F8F7FF] px-5 py-4 italic"},blogInline(lines.map(l=>l.replace(/^>\s?/,"")).join(" ")));
+  return e("p",{key:idx,className:"mb-5 last:mb-0"},lines.map((line,i)=>e(React.Fragment,{key:i},blogInline(line),i<lines.length-1?e("br"):null)))})}
+function BlogCover({post,className="w-full h-full object-cover"}){
+ if(post&&post.image_url)return e("img",{src:post.image_url,alt:post.title||"Blog cover",loading:"lazy",className});
+ return e("div",{className:className+" grid place-items-center bg-gradient-to-br from-[#8B5CF6] via-[#B69CFF] to-[#67DDF5] text-white"},e("span",{className:"text-5xl drop-shadow-lg"},"✦"))}
+function BlogMeta({post}){
+ return e("div",{className:"flex flex-wrap items-center gap-2.5 text-xs font-semibold"},
+  post.category?e("span",{className:"rounded-full bg-[#F3EDFF] px-3 py-1 text-[#8B5CF6]"},post.category):null,
+  e("span",{className:"flex items-center gap-1.5 text-[#25243A]/55"},e("span",{className:"w-1 h-1 rounded-full bg-[#B69CFF]"}),e("span",null,blogDate(post.published_at))))}
+function BlogCard({post,i}){
+ const href="#/blog/"+encodeURIComponent(post.slug||post.id||"");
+ return e(R,{d:(i%3)*.08,y:34},e("a",{href,className:"glass gb card rounded-3xl overflow-hidden h-full flex flex-col group"},
+  e("div",{className:"h-48 overflow-hidden"},e(BlogCover,{post,className:"w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"})),
+  e("div",{className:"p-6 flex flex-col flex-1"},e(BlogMeta,{post}),e("h3",{className:"mt-3 text-xl font-bold leading-snug group-hover:text-[#8B5CF6] transition-colors"},post.title),e("p",{className:"mt-2 text-sm text-[#25243A]/65 leading-relaxed flex-1"},post.short_description),
+   e("span",{className:"mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#8B5CF6]"},e("span",null,"Read article"),e("span",{className:"transition-transform duration-300 group-hover:translate-x-1"},"→")))))}
+function BlogPage({slug}){
+ const posts=(D.blogs||[]).filter(p=>!p.status||p.status==="published");
+ const post=slug?posts.find(p=>String(p.slug)===String(slug)):null;
+ E(()=>{window.scrollTo(0,0)},[slug]);
+ E(()=>{const base=post?post.title+" · "+(D.siteName||"Jyoti Yadav"):slug?"Post not found · "+(D.siteName||"Jyoti Yadav"):"Blog · "+(D.siteName||"Jyoti Yadav");document.title=base;const meta=document.querySelector('meta[name="description"]');if(meta)meta.setAttribute("content",post&&post.short_description||"Notes on digital marketing, web development, AI tools and creativity by Jyoti Yadav.")});
+ E(()=>{const family=post&&typeof post.font_family==="string"?post.font_family.replace(/["']/g,"").trim():"";if(!family||/^(georgia|serif|sans-serif|system-ui)$/i.test(family))return;const id="blog-font-"+family.toLowerCase().replace(/[^a-z0-9]+/g,"-");if(document.getElementById(id))return;const link=document.createElement("link");link.id=id;link.rel="stylesheet";link.href="https://fonts.googleapis.com/css2?family="+family.replace(/\s+/g,"+")+":wght@400;500;600;700&display=swap";document.head.appendChild(link)},[post&&post.font_family]);
+ if(slug&&!post)return e("main",{className:"relative min-h-screen pt-32 pb-20 px-5 overflow-hidden"},
+  e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.28)"}}),
+  e("div",{className:"relative z-10 max-w-2xl mx-auto glass gb rounded-3xl p-10 text-center"},e("p",{className:"text-5xl"},"🔍"),e("h1",{className:"mt-4 text-3xl font-bold grad"},"Post not found"),e("p",{className:"mt-3 text-[#25243A]/65"},"This blog post may have been removed or is still a draft."),e("a",{href:"#/blog",className:"mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5] shadow-lg shadow-purple-300/50"},"← Back to blog")));
+ if(post)return e("main",{className:"relative pt-28 sm:pt-32 pb-20 px-5 overflow-hidden"},
+  e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.28)"}}),
+  e("div",{"aria-hidden":true,className:"absolute top-1/2 -left-24 w-80 h-80 rounded-full blur-3xl",style:{background:"rgba(103,221,245,.22)"}}),
+  e("article",{className:"relative z-10 max-w-3xl mx-auto"},
+   e("a",{href:"#/blog",className:"inline-flex items-center gap-2 text-sm font-semibold text-[#8B5CF6] hover:gap-3 transition-all"},"← All blog posts"),
+   e("div",{className:"mt-5"},e(BlogMeta,{post})),
+   e("h1",{className:"mt-4 text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight pb-1 grad"},post.title),
+   post.short_description?e("p",{className:"mt-4 text-base sm:text-lg text-[#25243A]/70 leading-relaxed"},post.short_description):null,
+   e("div",{className:"mt-8 rounded-[2rem] p-1.5 bg-gradient-to-br from-[#B69CFF] via-[#67DDF5] to-[#FFD6EA] shadow-2xl shadow-purple-300/40"},e("div",{className:"overflow-hidden rounded-[1.7rem]"},e(BlogCover,{post,className:"w-full aspect-[16/9] object-cover"}))),
+   e("div",{className:"mt-8 glass gb rounded-[2rem] p-6 sm:p-10",style:{fontFamily:'"'+String(post.font_family||"Plus Jakarta Sans").replace(/["']/g,"")+'", "Plus Jakarta Sans", system-ui, sans-serif',fontSize:/^\d+(\.\d+)?(px|rem|em|%)$/.test(String(post.font_size||""))?post.font_size:undefined,color:/^#[0-9a-f]{3,8}$/i.test(String(post.text_color||""))?post.text_color:undefined}},
+    e("div",{className:"leading-[1.9]"},e(BlogBody,{post}))),
+   (Array.isArray(post.custom_fields)?post.custom_fields.filter(f=>f&&(f.label||f.value)):[]).length?e("div",{className:"mt-6 grid sm:grid-cols-2 gap-3"},post.custom_fields.filter(f=>f&&(f.label||f.value)).map((f,i)=>e("div",{key:i,className:"glass rounded-2xl px-5 py-4"},e("p",{className:"text-[10px] font-bold uppercase tracking-[.2em] text-[#8B5CF6]/70"},f.label),e("p",{className:"mt-1 text-sm font-semibold text-[#25243A]"},f.value)))):null,
+   e("div",{className:"mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#B69CFF]/30 pt-6"},e("a",{href:"#/blog",className:"text-sm font-semibold text-[#8B5CF6]"},"← Back to all posts"),e("a",{href:"#contact",className:"rounded-full px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5] shadow-md shadow-purple-300/50"},"Let's connect"))));
+ return e("main",{className:"relative min-h-screen pt-28 sm:pt-32 pb-20 px-5 overflow-hidden"},
+  e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.3)"}}),
+  e("div",{"aria-hidden":true,className:"absolute bottom-20 -left-24 w-96 h-96 rounded-full blur-3xl",style:{background:"rgba(103,221,245,.22)"}}),
+  e("div",{className:"relative z-10 max-w-6xl mx-auto"},
+   e("div",{className:"text-center max-w-2xl mx-auto"},e("p",{className:"text-xs tracking-[.3em] uppercase text-[#8B5CF6] font-semibold mb-3"},"Blog"),e("h1",{className:"text-4xl sm:text-5xl lg:text-6xl font-bold grad pb-1"},"Ideas & learnings"),e("p",{className:"mt-4 text-[#25243A]/65 leading-relaxed"},"Notes on digital marketing, web development, AI tools, design and the creative process — written while learning in public.")),
+   posts.length?e("div",{className:"mt-14 grid md:grid-cols-2 lg:grid-cols-3 gap-6"},posts.map((p,i)=>e(BlogCard,{key:p.id||p.slug,post:p,i}))):e("div",{className:"mt-14 glass rounded-3xl p-12 text-center max-w-xl mx-auto"},e("p",{className:"text-4xl"},"✍️"),e("h2",{className:"mt-3 text-2xl font-bold"},"No posts published yet"),e("p",{className:"mt-2 text-sm text-[#25243A]/60"},"New articles will appear here as soon as they are published from the admin panel."))))}
+function useHashRoute(){const [hash,setHash]=S(location.hash||"#home");E(()=>{const onHash=()=>setHash(location.hash||"#home");addEventListener("hashchange",onHash);return()=>removeEventListener("hashchange",onHash)},[]);return hash}
+function App(){const rm=useRM(),hash=useHashRoute(),m=/^#\/blog(?:\/(.*))?$/.exec(hash);let blogSlug=null;
+ if(m&&m[1]){try{blogSlug=decodeURIComponent(m[1])}catch(e){blogSlug=m[1]}}
  E(()=>{if(rm||!window.gsap||!window.ScrollTrigger)return;gsap.registerPlugin(ScrollTrigger);
   gsap.utils.toArray("[data-speed]").forEach(el=>gsap.to(el,{y:()=>-parseFloat(el.dataset.speed)*90,ease:"none",scrollTrigger:{trigger:"#home",start:"top top",end:"bottom top",scrub:true}}));
   gsap.to("#bar",{scaleX:1,ease:"none",scrollTrigger:{trigger:document.body,start:"top top",end:"bottom bottom",scrub:.3}});
   gsap.utils.toArray("[data-par]").forEach(el=>{const k=parseFloat(el.dataset.par)*70;gsap.fromTo(el,{y:-k},{y:k,ease:"none",scrollTrigger:{trigger:el.closest("section"),start:"top bottom",end:"bottom top",scrub:true}})});
  },[rm]);
- return e(React.Fragment,null,e("div",{id:"bar",className:"fixed top-0 left-0 right-0 h-[3px] z-[60] origin-left bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5]",style:{transform:"scaleX(0)"}}),e(Bg),e(Loader),e(Glow),e(Nav),e("main",null,e(Hero),e(About),e(Skills),e(Tools),e(Projects),e(Edu),e(Contact),e(FAQ)),e(Footer))}
+ E(()=>{if(hash.startsWith("#/"))return;const id=hash.replace(/^#/,"");if(!id||id==="home")return;const t=setTimeout(()=>{const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},60);return()=>clearTimeout(t)},[hash]);
+ return e(React.Fragment,null,e("div",{id:"bar",className:"fixed top-0 left-0 right-0 h-[3px] z-[60] origin-left bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5]",style:{transform:"scaleX(0)"}}),e(Bg),e(Loader),e(Glow),e(Nav),m?e(BlogPage,{slug:blogSlug}):e("main",null,e(Hero),e(About),e(Skills),e(Tools),e(Projects),e(Edu),e(Contact),e(FAQ)),e(Footer))}
 window.__root=ReactDOM.createRoot(document.getElementById("root"));
 window.__root.render(e(App));
 window.__renderCMS=()=>window.__root.render(e(App));
