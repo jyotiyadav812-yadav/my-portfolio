@@ -11,6 +11,7 @@ import Profile from './pages/Profile';
 import Skills from './pages/Skills';
 import Tools from './pages/Tools';
 import Projects from './pages/Projects';
+import BlogManager from './pages/BlogManager';
 import Seo from './pages/Seo';
 import Education from './pages/Education';
 import Faq from './pages/Faq';
@@ -80,6 +81,7 @@ function App() {
               <Route path="education" element={<Education />} />
               <Route path="faq" element={<Faq />} />
               <Route path="projects" element={<Projects />} />
+              <Route path="blog" element={<BlogManager />} />
               <Route path="seo" element={<Seo />} />
               <Route path="messages" element={<Messages />} />
               <Route path="admins" element={<Admins />} />

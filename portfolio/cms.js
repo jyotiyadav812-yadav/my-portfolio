@@ -256,15 +256,27 @@
   }
 
   async function init() {
-    const [rows, projects] = await Promise.all([
+    const [rows, projects, blogResult] = await Promise.all([
       readTable('site_content', 'select=key,value'),
       readTable('projects', 'select=title,description,image_url,link,gradient,emoji,sort_order&order=sort_order.asc'),
+      readTable(
+        'blogs',
+        'select=id,title,slug,short_description,content,image_url,category,status,published_at,font_family,font_size,text_color,custom_fields,sort_order&status=eq.published&order=published_at.desc,created_at.desc'
+      )
+        .then((list) => ({ ok: true, list }))
+        .catch((blogError) => {
+          console.warn('Blog posts could not be loaded', blogError);
+          return { ok: false, list: [] };
+        }),
     ]);
     const content = {};
     rows.forEach((row) => {
       content[row.key] = row.value || {};
     });
     applyContent(content, projects);
+    if (blogResult.ok && typeof D !== 'undefined') {
+      D.blogs = blogResult.list;
+    }
 
     // SEO settings are best-effort: a missing table/column must not break content.
     try {

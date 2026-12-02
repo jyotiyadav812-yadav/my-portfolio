@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Briefcase, Inbox, List, Sparkles, User } from 'lucide-react';
+import { ArrowRight, Briefcase, Inbox, List, Newspaper, Sparkles, User } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -10,19 +10,21 @@ const QUICK_LINKS = [
   { to: '/skills', label: 'Skills', description: 'Skills and marquee', Icon: List },
   { to: '/messages', label: 'Messages', description: 'Contact submissions', Icon: Inbox },
   { to: '/projects', label: 'Projects', description: 'Featured work', Icon: Briefcase },
+  { to: '/blog', label: 'Blog Manager', description: 'Posts, covers and drafts', Icon: Newspaper },
   { to: '/tools', label: 'Tools', description: 'AI tools showcase', Icon: Sparkles },
 ];
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const [stats, setStats] = useState({ sections: 0, skills: 0, tools: 0, projects: 0, messages: 0 });
+  const [stats, setStats] = useState({ sections: 0, skills: 0, tools: 0, projects: 0, messages: 0, blogs: 0 });
 
   useEffect(() => {
     (async () => {
-      const [content, projects, messages] = await Promise.all([
+      const [content, projects, messages, blogs] = await Promise.all([
         supabase.from('site_content').select('key, value'),
         supabase.from('projects').select('id'),
         supabase.from('messages').select('id'),
+        supabase.from('blogs').select('id'),
       ]);
       const byKey = Object.fromEntries((content.data ?? []).map((row) => [row.key, row.value]));
       setStats({
@@ -31,6 +33,7 @@ export default function Dashboard() {
         tools: Array.isArray(byKey.tools?.items) ? byKey.tools.items.length : 0,
         projects: projects.data?.length ?? 0,
         messages: messages.data?.length ?? 0,
+        blogs: blogs.data?.length ?? 0,
       });
     })();
   }, []);
@@ -48,8 +51,9 @@ export default function Dashboard() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard label="Projects" value={stats.projects} color="#8B5CF6" />
+        <StatCard label="Blog posts" value={stats.blogs} color="#A78BFA" />
         <StatCard label="Skills" value={stats.skills} color="#67DDF5" />
         <StatCard label="Tools" value={stats.tools} color="#B69CFF" />
         <StatCard label="Messages" value={stats.messages} color="#FFB6D9" />

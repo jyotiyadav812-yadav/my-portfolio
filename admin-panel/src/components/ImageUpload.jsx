@@ -3,7 +3,7 @@ import { supabase } from '../supabaseClient';
 import { useDeleteGuard } from '../contexts/DeleteGuardContext';
 import { Upload, Trash2 } from 'lucide-react';
 
-export default function ImageUpload({ value, onChange, label = 'Image' }) {
+export default function ImageUpload({ value, onChange, label = 'Image', bucket = 'site-images' }) {
   const confirmDelete = useDeleteGuard();
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
@@ -16,14 +16,14 @@ export default function ImageUpload({ value, onChange, label = 'Image' }) {
     setUploading(true);
     const fileName = `${Date.now()}-${file.name.replace(/\s+/g, '-')}`;
     const { error: uploadError } = await supabase.storage
-      .from('site-images')
+      .from(bucket)
       .upload(fileName, file, { upsert: true, cacheControl: '3600' });
     if (uploadError) {
       setError(uploadError.message);
       setUploading(false);
       return;
     }
-    const { data } = supabase.storage.from('site-images').getPublicUrl(fileName);
+    const { data } = supabase.storage.from(bucket).getPublicUrl(fileName);
     onChange(data.publicUrl);
     setUploading(false);
     inputRef.current.value = '';

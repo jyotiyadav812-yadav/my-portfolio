@@ -19,6 +19,7 @@ import {
   ExternalLink,
   X,
   KeyRound,
+  Newspaper,
   Search,
 } from 'lucide-react';
 
@@ -36,6 +37,7 @@ const groups = [
       { to: '/skills', label: 'Skills', Icon: List },
       { to: '/tools', label: 'AI Tools', Icon: Briefcase },
       { to: '/projects', label: 'Projects', Icon: Briefcase },
+      { to: '/blog', label: 'Blog Manager', Icon: Newspaper },
       { to: '/education', label: 'Education', Icon: GraduationCap },
       { to: '/faq', label: 'FAQ', Icon: MessageCircle },
     ],
