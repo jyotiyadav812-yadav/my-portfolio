@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "cd admin-panel && npm install && npm run build",
+    "build": "cd admin-panel && npm install && npm run build && cd .. && rm -rf vercel-dist && mkdir -p vercel-dist && cp -r portfolio/. vercel-dist/ && rm -rf vercel-dist/.env vercel-dist/README.md vercel-dist/admin && mkdir -p vercel-dist/admin && cp -r admin-panel/dist/. vercel-dist/admin/",
     "start": "node server.js"
   },
   "engines": {

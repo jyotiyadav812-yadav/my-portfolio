@@ -54,11 +54,14 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+const routerBase =
+  import.meta.env.BASE_URL === '/' ? '/' : import.meta.env.BASE_URL.replace(/\/$/, '');
+
 function App() {
   return (
     <HelmetProvider>
       <AuthProvider>
-          <BrowserRouter basename={import.meta.env.BASE_URL}>
+          <BrowserRouter basename={routerBase}>
           <DeleteGuardProvider>
             <Routes>
             <Route path="login" element={<Login />} />
