@@ -1,13 +1,11 @@
 {
   "version": 2,
-  "builds": [
-    { "src": "api/**/*.js", "use": "@vercel/node" }
-  ],
   "routes": [
-    { "src": "/health.json", "dest": "/api/health.js" },
-    { "src": "/health", "dest": "/api/health.js" },
-    { "src": "/admin/(.*)", "dest": "/api/admin/$1" },
-    { "src": "/admin", "dest": "/api/admin/index.html" },
-    { "src": "/(.*)", "dest": "/api/portfolio/$1" }
+    { "src": "/health.json", "headers": { "Content-Type": "application/json" }, "dest": "/portfolio/health.json" },
+    { "src": "/health", "headers": { "Content-Type": "application/json" }, "dest": "/portfolio/health.json" },
+    { "src": "/admin/(.*)", "dest": "/admin-panel/dist/$1" },
+    { "src": "/admin", "dest": "/admin-panel/dist/index.html" },
+    { "src": "/googlec3fd358f2290e661.html", "dest": "/public/googlec3fd358f2290e661.html" },
+    { "src": "/(.*)", "dest": "/portfolio/$1" }
   ]
 }
