@@ -1,0 +1,27 @@
+{
+  "name": "Jyoti Yadav Portfolio",
+  "short_name": "Jyoti Yadav",
+  "description": "Portfolio of Jyoti Yadav: aspiring web developer, AI tools enthusiast and digital creator",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#8B5CF6",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%238B5CF6'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='26' font-weight='700' fill='%23fff'%3EJY%3C/text%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "ogimage.png",
+      "sizes": "1574x703",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "categories": ["portfolio", "development", "technology"],
+  "lang": "en-IN",
+  "dir": "ltr"
+}
