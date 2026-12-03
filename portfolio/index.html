@@ -119,6 +119,15 @@ function Logo({id}){if(D.logoImg&&D.logoImg[id])return e("img",{src:D.logoImg[id
  return e("div",{className:"w-full h-full rounded-2xl grid place-items-center",style:{background:P[0]}},e("svg",{viewBox:"0 0 24 24",className:"w-3/5 h-3/5","aria-hidden":true},P[1]));
 }
 const TOOLS=[["ChatGPT","Conversational AI for brainstorming, writing and learning.","#10A37F"],["Google Gemini","Google's multimodal AI for ideas, research and code.","#9B72CB"],["Claude","Thoughtful AI assistant for writing, analysis and coding.","#D97757"],["Canva AI","Design assistant for quick, beautiful visuals.","#7D2AE8"],["Microsoft Copilot","AI companion across Microsoft apps and the web.","#2F8BFF"],["Perplexity AI","Answer engine with sourced, up-to-date research.","#20808D"],["GitHub Copilot","AI pair programmer inside the code editor.","#24292F"],["Google AI Studio","Google's playground for prototyping with Gemini and building AI apps.","#4285F4"],["Suno AI","Turns text prompts into full songs with vocals and music.","#555566"],["ElevenLabs","Realistic AI voiceovers, text-to-speech and voice tools.","#25243A"],["CapCut","Popular video editor with templates, effects and AI features.","#444455"]];
+const BLOGS=[
+  ["How I Built My Portfolio with AI Tools","Sharing my journey of building this portfolio website using AI-assisted development.","Development","",""],
+  ["Top 5 AI Tools for Developers in 2024","My favorite AI tools that help me code faster, design better, and stay productive.","AI Tools","",""],
+  ["My Digital Marketing with AI Course Experience","What I’m learning in my current Digital Marketing with AI course and how it’s changing my approach.","Learning","",""],
+  ["Video Editing Tips for Content Creators","Simple editing techniques that make your videos stand out without expensive gear.","Video Editing","",""],
+  ["Why I Chose Frontend Development","The story behind my decision to focus on frontend development and building user interfaces.","Career","",""],
+  ["SEO Basics Every Developer Should Know","Search engine optimization isn’t just for marketers — developers need it too.","SEO","",""],
+  ["Content Creation with AI: My Workflow","How I use AI to ideate, write, design, and publish content faster.","Content Creation","",""]
+];
 const LK=n=>n==="Google Gemini"?"Gemini":n;
 
 /* ====== HELPERS ====== */
@@ -153,7 +162,7 @@ function Loader(){const[g,setG]=S(false);E(()=>{const t=setTimeout(()=>setG(true
 function Glow(){const r=Rf(null);E(()=>{const m=ev=>{if(r.current)r.current.style.transform=`translate(${ev.clientX-210}px,${ev.clientY-210}px)`};addEventListener("mousemove",m,{passive:true});return()=>removeEventListener("mousemove",m)},[]);return e("div",{id:"glow",ref:r,"aria-hidden":true})}
 function Nav(){
  const [open,setOpen]=S(false),[scrolled,setScrolled]=S(false),[active,setActive]=S("#home");
- const base=D.navItems||[{label:"Home",url:"#home"},{label:"About",url:"#about"},{label:"Skills",url:"#skills"},{label:"AI Tools",url:"#aitools"},{label:"Projects",url:"#projects"},{label:"Education",url:"#education"},{label:"Contact",url:"#contact"},{label:"FAQ",url:"#faq"}];
+ const base=D.navItems||[{label:"Home",url:"#home"},{label:"About",url:"#about"},{label:"Skills",url:"#skills"},{label:"AI Tools",url:"#aitools"},{label:"Projects",url:"#projects"},{label:"Blog",url:"#blog"},{label:"Education",url:"#education"},{label:"Contact",url:"#contact"},{label:"FAQ",url:"#faq"}];
  const items=base.some(n=>n.url==="#/blog")?base:(()=>{const next=[...base],at=next.findIndex(n=>n.url==="#contact");next.splice(at<0?next.length:at,0,{label:"Blog",url:"#/blog"});return next})();
  E(()=>{const ids=items.map(n=>(n.url||"").replace("#","")).filter(id=>id&&!id.startsWith("/"));
   const onScroll=()=>{setScrolled(scrollY>12);if(location.hash.startsWith("#/blog")){setActive("#/blog");return}let cur=ids[0]||"home";for(const id of ids){const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<=140)cur=id}setActive("#"+cur)};

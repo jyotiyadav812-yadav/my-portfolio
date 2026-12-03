@@ -76,6 +76,7 @@
     const education = content.education || {};
     const faq = content.faq || {};
     const nav = content.nav || {};
+    const blogs = content.blogs || {};
 
     if (Array.isArray(nav.items) && nav.items.length) {
       D.navItems = nav.items.filter((item) => item.visible !== false).map((item) => ({ label: item.label || '', url: item.url || '#' }));
@@ -174,6 +175,22 @@
       D.faq = faq.items.map((item) => [item.icon || '✦', item.question || '', item.answer || '']);
     }
 
+    if (Array.isArray(blogs.items) && blogs.items.length) {
+      D.blogs = blogs.items
+        .filter((b) => b.is_published !== false)
+        .map((b) => ({
+          id: b.id,
+          title: b.title || '',
+          description: b.description || '',
+          content: b.content || '',
+          image_url: b.image_url || '',
+          category: b.category || 'General',
+          slug: b.slug || '',
+          sort_order: b.sort_order || 0,
+        }))
+        .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    }
+
     if (contact.email) D.email = contact.email;
     if (contact.phone) {
       D.phone = contact.phone;
@@ -256,27 +273,17 @@
   }
 
   async function init() {
-    const [rows, projects, blogResult] = await Promise.all([
+    const [rows, projects, blogRows] = await Promise.all([
       readTable('site_content', 'select=key,value'),
       readTable('projects', 'select=title,description,image_url,link,gradient,emoji,sort_order&order=sort_order.asc'),
-      readTable(
-        'blogs',
-        'select=id,title,slug,short_description,content,image_url,category,status,published_at,font_family,font_size,text_color,custom_fields,sort_order&status=eq.published&order=published_at.desc,created_at.desc'
-      )
-        .then((list) => ({ ok: true, list }))
-        .catch((blogError) => {
-          console.warn('Blog posts could not be loaded', blogError);
-          return { ok: false, list: [] };
-        }),
+      readTable('blogs', 'select=*&order=sort_order.asc,created_at.asc'),
     ]);
     const content = {};
     rows.forEach((row) => {
       content[row.key] = row.value || {};
     });
+    if (Array.isArray(blogRows)) content.blogs = { items: blogRows };
     applyContent(content, projects);
-    if (blogResult.ok && typeof D !== 'undefined') {
-      D.blogs = blogResult.list;
-    }
 
     // SEO settings are best-effort: a missing table/column must not break content.
     try {

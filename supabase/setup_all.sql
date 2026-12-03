@@ -125,7 +125,7 @@ on conflict (email) do nothing;
 do $$
 declare t text;
 begin
-  foreach t in array array['site_settings','nav_links','tools','projects','features','footer_links']
+  foreach t in array array['site_settings','nav_links','tools','projects','blogs','features','footer_links']
   loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists "public read" on %I', t);
@@ -277,6 +277,49 @@ from (values
   ('CSC Centre Website', 'A website for a Common Service Centre, built with a modern React stack.', '#67DDF5,#B69CFF', '🌐', '', 3)
 ) as v(title, description, gradient, emoji, link, sort_order)
 where not exists (select 1 from public.projects);
+
+create table if not exists public.blogs (
+  id bigint generated always as identity primary key,
+  title text not null,
+  description text not null,
+  content text,
+  image_url text,
+  category text default 'General',
+  slug text not null unique,
+  sort_order int default 0,
+  is_published boolean default true,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+do $$
+declare t text := 'blogs';
+begin
+  execute format('alter table %I enable row level security', t);
+  execute format('drop policy if exists "public read" on %I', t);
+  execute format('create policy "public read" on %I for select using (is_published = true)', t);
+  execute format('drop policy if exists "admin insert" on %I', t);
+  execute format('create policy "admin insert" on %I for insert with check (public.is_admin())', t);
+  execute format('drop policy if exists "admin update" on %I', t);
+  execute format('create policy "admin update" on %I for update using (public.is_admin())', t);
+  execute format('drop policy if exists "admin delete" on %I', t);
+  execute format('create policy "admin delete" on %I for delete using (public.is_admin())', t);
+  execute format('grant select on %I to anon, authenticated', t);
+  execute format('grant insert, update, delete on %I to authenticated', t);
+end $$;
+
+insert into public.blogs (title, description, content, image_url, category, slug, sort_order, is_published)
+select v.title, v.description, v.content, v.image_url, v.category, v.slug, v.sort_order, true
+from (values
+  ('How I Built My Portfolio with AI Tools'::text, 'Sharing my journey of building this portfolio website using AI-assisted development.'::text, '<p>Building a portfolio from scratch felt overwhelming at first. But with AI tools like ChatGPT, GitHub Copilot, and Cursor, the process became much smoother. In this post, I’ll walk you through my tech stack, the AI workflow I used, and what I learned along the way.</p><p>Key takeaway: AI doesn’t replace developers — it amplifies them.</p>'::text, ''::text, 'Development'::text, 'how-i-built-my-portfolio-with-ai-tools'::text, 1::int, true),
+  ('Top 5 AI Tools for Developers in 2024'::text, 'My favorite AI tools that help me code faster, design better, and stay productive.'::text, '<p>AI tools have become essential in my daily workflow. From code generation to debugging, here are the top 5 tools I rely on:</p><ol><li>ChatGPT — for brainstorming and writing boilerplate code</li><li>GitHub Copilot — AI pair programmer inside the editor</li><li>Claude — for thoughtful analysis and refactoring</li><li>Google AI Studio — for prototyping with Gemini</li><li>Perplexity AI — for research-backed answers</li></ol>'::text, ''::text, 'AI Tools'::text, 'top-5-ai-tools-for-developers-2024'::text, 2::int, true),
+  ('My Digital Marketing with AI Course Experience'::text, 'What I’m learning in my current Digital Marketing with AI course and how it’s changing my approach.'::text, '<p>I’m currently pursuing a Digital Marketing with AI course, and it’s been eye-opening. Combining traditional marketing concepts with AI-powered tools opens up so many possibilities — from automated content generation to predictive analytics.</p><p>Here’s what I’ve learned so far and how I’m applying it to my own projects.</p>'::text, ''::text, 'Learning'::text, 'my-digital-marketing-with-ai-course-experience'::text, 3::int, true),
+  ('Video Editing Tips for Content Creators'::text, 'Simple editing techniques that make your videos stand out without expensive gear.'::text, '<p>You don’t need a Hollywood budget to create great videos. With tools like CapCut and a few editing tricks, you can produce content that looks professional and engages your audience.</p><p>In this post, I share my go-to editing workflow, favorite transitions, and how to add AI voiceovers using ElevenLabs.</p>'::text, ''::text, 'Video Editing'::text, 'video-editing-tips-for-content-creators'::text, 4::int, true),
+  ('Why I Chose Frontend Development'::text, 'The story behind my decision to focus on frontend development and building user interfaces.'::text, '<p>Frontend development is where creativity meets code. I love seeing ideas come to life on the screen, and there’s something satisfying about building interfaces that people actually interact with.</p><p>Here’s why I chose this path and what keeps me motivated every day.</p>'::text, ''::text, 'Career'::text, 'why-i-chose-frontend-development'::text, 5::int, true),
+  ('SEO Basics Every Developer Should Know'::text, 'Search engine optimization isn’t just for marketers — developers need it too.'::text, '<p>Good SEO starts with clean code. Semantic HTML, proper meta tags, fast loading times, and mobile responsiveness all play a role in how your site ranks. In this post, I cover the SEO fundamentals every frontend developer should implement.</p>'::text, ''::text, 'SEO'::text, 'seo-basics-every-developer-should-know'::text, 6::int, true),
+  ('Content Creation with AI: My Workflow'::text, 'How I use AI to ideate, write, design, and publish content faster.'::text, '<p>Content creation used to take hours. With AI, I can go from idea to published post in a fraction of the time. Here’s my end-to-end workflow using tools like ChatGPT, Canva AI, and Suno AI.</p>'::text, ''::text, 'Content Creation'::text, 'content-creation-with-ai-my-workflow'::text, 7::int, true)
+) as v(title, description, content, image_url, category, slug, sort_order, is_published)
+where not exists (select 1 from public.blogs);
 
 alter table public.site_settings add column if not exists seo_title text;
 alter table public.site_settings add column if not exists seo_description text;
