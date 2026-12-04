@@ -750,26 +750,12 @@ export default function BlogManager() {
             onChange={(value) => update('image_url', value || '')}
             accept="image/jpeg,image/png,image/webp"
           />
-          <div className="block">
-            <label className="block">
-              <span className="block text-sm font-medium text-[#25243A]/60 mb-2">Or paste image URL</span>
-              <input
-                value={form.image_url}
-                onChange={(event) => update('image_url', event.target.value)}
-                placeholder="https://example.com/image.jpg"
-                className="w-full px-4 py-3 border border-[#B69CFF]/40 rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all"
-              />
-              {form.image_url && !/^https?:\/\//i.test(form.image_url) && (
-                <p className="mt-1 text-xs text-red-600">URL must start with https://</p>
-              )}
-            </label>
-            <Field
-              label="Alt text (required for image)"
-              value={form.image_alt_text}
-              onChange={(value) => update('image_alt_text', value)}
-              placeholder="Describe the image for accessibility"
-            />
-          </div>
+          <Field
+            label="Alt text (required for image)"
+            value={form.image_alt_text}
+            onChange={(value) => update('image_alt_text', value)}
+            placeholder="Describe the image for accessibility"
+          />
         </div>
 
         {/* SEO fields */}
