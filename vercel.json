@@ -3,8 +3,11 @@
   "routes": [
     { "src": "/health.json", "headers": { "Content-Type": "application/json" }, "dest": "/portfolio/health.json" },
     { "src": "/health", "headers": { "Content-Type": "application/json" }, "dest": "/portfolio/health.json" },
+    { "src": "/admin/assets/(.*)", "dest": "/portfolio/admin/assets/$1" },
+    { "src": "/admin/favicon.svg", "dest": "/portfolio/admin/favicon.svg" },
+    { "src": "/admin/icons.svg", "dest": "/portfolio/admin/icons.svg" },
     { "src": "/admin/?", "dest": "/portfolio/admin/index.html" },
-    { "src": "/admin/(.*)", "dest": "/portfolio/admin/$1" },
+    { "src": "/admin/(.*)", "dest": "/portfolio/admin/index.html" },
     { "src": "/(.*)", "dest": "/portfolio/$1" }
   ]
 }
