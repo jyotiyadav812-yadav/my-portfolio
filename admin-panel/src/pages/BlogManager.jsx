@@ -1,17 +1,12 @@
 import {
-  useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import {
-  ArrowDown,
-  ArrowUp,
   Calendar,
   Check,
   CheckCircle2,
-  Copy,
   Edit2,
   Eye,
   EyeOff,
@@ -269,7 +264,7 @@ export default function BlogManager() {
       const custom_fields = [...current.custom_fields];
       custom_fields[index] = { ...custom_fields[index], [field]: value };
       return { ...current, custom_fields };
-    }));
+    });
   };
 
   const removeCustomField = async (index) => {
@@ -937,9 +932,9 @@ export default function BlogManager() {
                 <button
                   type="button"
                   onClick={() => toggleFact(index)}
-                  className="rounded-full border w-5 h-5 shrink-0 flex items-center justify-center transition-all"
-                  checked={fact.checked}
-                  classNameChecked={fact.checked ? 'bg-[#8B5CF6] border-[#8B5CF6]' : 'border-[#B69CFF]/40 bg-white'}
+                  className={`rounded-full border w-5 h-5 shrink-0 flex items-center justify-center transition-all ${
+                    fact.checked ? 'bg-[#8B5CF6] border-[#8B5CF6]' : 'border-[#B69CFF]/40 bg-white'
+                  }`}
                   aria-label={fact.checked ? 'Mark as unchecked' : 'Mark as checked'}
                 >
                   {fact.checked && <Check size={12} className="text-white" />}
