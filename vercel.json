@@ -1,13 +1,10 @@
 {
   "version": 2,
-  "buildCommand": "npm run build",
-  "outputDirectory": "vercel-dist",
   "routes": [
-    { "src": "/health.json", "headers": { "Content-Type": "application/json" }, "dest": "/health.json" },
-    { "src": "/health", "headers": { "Content-Type": "application/json" }, "dest": "/health.json" },
-    { "src": "/admin/?", "dest": "/admin/index.html" },
-    { "handle": "filesystem" },
-    { "src": "/admin(/.*)?", "dest": "/admin/index.html" },
-    { "src": "/(.*)", "dest": "/index.html" }
+    { "src": "/health.json", "headers": { "Content-Type": "application/json" }, "dest": "/portfolio/health.json" },
+    { "src": "/health", "headers": { "Content-Type": "application/json" }, "dest": "/portfolio/health.json" },
+    { "src": "/admin/?", "dest": "/portfolio/admin/index.html" },
+    { "src": "/admin/(.*)", "dest": "/portfolio/admin/$1" },
+    { "src": "/(.*)", "dest": "/portfolio/$1" }
   ]
 }
