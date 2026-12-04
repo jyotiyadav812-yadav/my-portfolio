@@ -8,7 +8,7 @@ const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
 const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
 const aiApiKey = Deno.env.get('AI_API_KEY') ?? '';
 const aiApiUrl = Deno.env.get('AI_API_URL') ?? 'https://api.groq.com/openai/v1/chat/completions';
-const aiModel = Deno.env.get('AI_MODEL') ?? 'llama-3.3-70b-versatile';
+const aiModel = Deno.env.get('AI_MODEL') ?? 'openai/gpt-oss-120b';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
