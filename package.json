@@ -3,10 +3,27 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "cd admin-panel && npm install --include=dev && npm run build && cd .. && rm -rf vercel-dist && mkdir -p vercel-dist && cp -r portfolio/. vercel-dist/ && rm -rf vercel-dist/.env vercel-dist/README.md vercel-dist/admin && mkdir -p vercel-dist/admin && cp -r admin-panel/dist/. vercel-dist/admin/",
+    "build": "cd admin-panel && npm install --include=dev && npm run build && cd .. && rm -rf vercel-dist && mkdir -p vercel-dist && cp -r portfolio/. vercel-dist/ && node prerender-blogs.js && rm -rf vercel-dist/.env vercel-dist/README.md vercel-dist/admin && mkdir -p vercel-dist/admin && cp -r admin-panel/dist/. vercel-dist/admin/",
     "start": "node server.js"
   },
   "engines": {
     "node": ">=18.0.0"
+  },
+  "description": "Personal portfolio site (`portfolio/`) and its password-protected admin panel (`admin-panel/`).",
+  "main": "prerender-blogs.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jyotiyadav812-yadav/my-portfolio.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/jyotiyadav812-yadav/my-portfolio/issues"
+  },
+  "homepage": "https://github.com/jyotiyadav812-yadav/my-portfolio#readme",
+  "dependencies": {
+    "node-fetch": "^2.7.0"
   }
 }

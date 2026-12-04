@@ -6,6 +6,9 @@
     { "source": "/admin", "destination": "/portfolio/admin/index.html" },
     { "source": "/admin/", "destination": "/portfolio/admin/index.html" },
     { "source": "/admin/:path*", "destination": "/portfolio/admin/index.html" },
+    { "source": "/blog/:slug*", "destination": "/blog/:slug*/index.html" },
+    { "source": "/blog", "destination": "/portfolio/index.html" },
+    { "source": "/blog/", "destination": "/portfolio/index.html" },
     { "source": "/:path*", "destination": "/portfolio/:path*" }
   ]
 }

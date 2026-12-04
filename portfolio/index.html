@@ -96,7 +96,7 @@
         "@type": "SearchAction",
         "target": {
           "@type": "EntryPoint",
-          "urlTemplate": "https://my-portfolio-portfolio-psi.vercel.app/#/blog?q={search_term_string}"
+          "urlTemplate": "https://my-portfolio-portfolio-psi.vercel.app/blog?q={search_term_string}"
         },
         "query-input": "required name=search_term_string"
       },
@@ -324,7 +324,7 @@ function Loader(){const[g,setG]=S(false);E(()=>{const t=setTimeout(()=>setG(true
 function Glow(){const r=Rf(null);E(()=>{const m=ev=>{if(r.current)r.current.style.transform=`translate(${ev.clientX-210}px,${ev.clientY-210}px)`};addEventListener("mousemove",m,{passive:true});return()=>removeEventListener("mousemove",m)},[]);return e("div",{id:"glow",ref:r,"aria-hidden":true})}
 function Nav(){
  const [open,setOpen]=S(false),[scrolled,setScrolled]=S(false),[active,setActive]=S("#home");
- const base=D.navItems||[{label:"Home",url:"#home"},{label:"About",url:"#about"},{label:"Skills",url:"#skills"},{label:"AI Tools",url:"#aitools"},{label:"Projects",url:"#projects"},{label:"Blog",url:"#/blog"},{label:"Education",url:"#education"},{label:"Contact",url:"#contact"},{label:"FAQ",url:"#faq"}];
+ const base=D.navItems||[{label:"Home",url:"#home"},{label:"About",url:"#about"},{label:"Skills",url:"#skills"},{label:"AI Tools",url:"#aitools"},{label:"Projects",url:"#projects"},{label:"Blog",url:"/blog"},{label:"Education",url:"#education"},{label:"Contact",url:"#contact"},{label:"FAQ",url:"#faq"}];
  const items=base;
  E(()=>{const ids=items.map(n=>(n.url||"").replace("#","")).filter(id=>id&&!id.startsWith("/"));
   const onScroll=()=>{setScrolled(scrollY>12);if(location.hash.startsWith("#/blog")){setActive("#/blog");return}let cur=ids[0]||"home";for(const id of ids){const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<=140)cur=id}setActive("#"+cur)};
@@ -555,7 +555,7 @@ function readingTimeText(content, preset) {
 }
 
 function BlogCard({post,i}){
-  const href="#/blog/"+encodeURIComponent(post.slug||post.id||"");
+  const href="/blog/"+encodeURIComponent(post.slug||post.id||"");
   return e(R,{d:(i%3)*.08,y:34},e("a",{href,className:"glass gb card rounded-3xl overflow-hidden h-full flex flex-col group"},
   e("div",{className:"h-48 overflow-hidden"},e(BlogCover,{post,className:"w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"})),
   e("div",{className:"p-6 flex flex-col flex-1"},e(BlogMeta,{post}),e("h3",{className:"mt-3 text-xl font-bold leading-snug group-hover:text-[#8B5CF6] transition-colors"},post.title),e("p",{className:"mt-2 text-sm text-[#25243A]/65 leading-relaxed flex-1"},post.short_description),
@@ -571,7 +571,7 @@ function BlogPage({slug,blogs,blogsLoading}){
     const desc=post&&(post.meta_description||post.short_description)||"Notes on digital marketing, web development, AI tools and creativity by Jyoti Yadav.";
     const meta=document.querySelector('meta[name="description"]');
     if(meta)meta.setAttribute("content",desc);
-    const url=post?"https://my-portfolio-portfolio-psi.vercel.app/#/blog/"+encodeURIComponent(post.slug):"https://my-portfolio-portfolio-psi.vercel.app/#/blog";
+    const url=post?"https://my-portfolio-portfolio-psi.vercel.app/blog/"+encodeURIComponent(post.slug):"https://my-portfolio-portfolio-psi.vercel.app/blog";
     const img=post&&post.image_url?post.image_url:"https://my-portfolio-portfolio-psi.vercel.app/ogimage.png";
     const updateMeta=(selector,attr,value)=>{const el=document.querySelector(selector);if(el)el.setAttribute(attr,value)};
     updateMeta('meta[property="og:title"]',"content",post?(post.meta_title||post.title):slug?"Post not found":"Blog · Jyoti Yadav");
@@ -628,12 +628,12 @@ function BlogPage({slug,blogs,blogsLoading}){
         "@type":"Blog",
         "name":"Jyoti Yadav Blog",
         "description":"Notes on digital marketing, web development, AI tools, design and the creative process",
-        "url":"https://my-portfolio-portfolio-psi.vercel.app/#/blog",
+        "url":"https://my-portfolio-portfolio-psi.vercel.app/blog",
         "author":{"@type":"Person","name":"Jyoti Yadav"},
         "blogPosts":posts.map(p=>({
           "@type":"BlogPosting",
           "headline":p.title,
-          "url":"https://my-portfolio-portfolio-psi.vercel.app/#/blog/"+encodeURIComponent(p.slug),
+          "url":"https://my-portfolio-portfolio-psi.vercel.app/blog/"+encodeURIComponent(p.slug),
           "datePublished":p.published_at||new Date().toISOString()
         }))
       };
@@ -655,12 +655,12 @@ function BlogPage({slug,blogs,blogsLoading}){
   if(blogsLoading)return e("main",{className:"relative min-h-screen pt-32 pb-20 px-5 overflow-hidden"},e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.28)"}}),e("div",{className:"relative z-10 max-w-2xl mx-auto glass gb rounded-3xl p-10 text-center"},e("p",{className:"text-5xl"},"⏳"),e("h1",{className:"mt-4 text-3xl font-bold grad"},"Loading blog...")));
   if(slug&&!post)return e("main",{className:"relative min-h-screen pt-32 pb-20 px-5 overflow-hidden"},
    e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.28)"}}),
-   e("div",{className:"relative z-10 max-w-2xl mx-auto glass gb rounded-3xl p-10 text-center"},e("p",{className:"text-5xl"},"🔍"),e("h1",{className:"mt-4 text-3xl font-bold grad"},"Post not found"),e("p",{className:"mt-3 text-[#25243A]/65"},"This blog post may have been removed or is still a draft."),e("a",{href:"#/blog",className:"mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5] shadow-lg shadow-purple-300/50"},"← Back to blog")));
+   e("div",{className:"relative z-10 max-w-2xl mx-auto glass gb rounded-3xl p-10 text-center"},e("p",{className:"text-5xl"},"🔍"),e("h1",{className:"mt-4 text-3xl font-bold grad"},"Post not found"),e("p",{className:"mt-3 text-[#25243A]/65"},"This blog post may have been removed or is still a draft."),e("a",{href:"/blog",className:"mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5] shadow-lg shadow-purple-300/50"},"← Back to blog")));
   if(post)return e("main",{className:"relative pt-28 sm:pt-32 pb-20 px-5 overflow-hidden"},
    e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.28)"}}),
    e("div",{"aria-hidden":true,className:"absolute top-1/2 -left-24 w-80 h-80 rounded-full blur-3xl",style:{background:"rgba(103,221,245,.22)"}}),
    e("article",{className:"relative z-10 max-w-3xl mx-auto"},
-    e("a",{href:"#/blog",className:"inline-flex items-center gap-2 text-sm font-semibold text-[#8B5CF6] hover:gap-3 transition-all"},"← All blog posts"),
+    e("a",{href:"/blog",className:"inline-flex items-center gap-2 text-sm font-semibold text-[#8B5CF6] hover:gap-3 transition-all"},"← All blog posts"),
     e("div",{className:"mt-5"},e(BlogMeta,{post})),
     e("h1",{className:"mt-4 text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight pb-1"},post.title),
     post.short_description?e("p",{className:"mt-4 text-base sm:text-lg text-[#25243A]/70 leading-relaxed"},post.short_description):null,
@@ -669,8 +669,8 @@ function BlogPage({slug,blogs,blogsLoading}){
     e("div",{className:"mt-8 glass gb rounded-[2rem] p-6 sm:p-10",style:{fontFamily:'"'+String(post.font_family||"Plus Jakarta Sans").replace(/["']/g,"")+'", "Plus Jakarta Sans", system-ui, sans-serif',fontSize:/^\d+(\.\d+)?(px|rem|em|%)$/.test(String(post.font_size||""))?post.font_size:undefined,color:/^#[0-9a-f]{3,8}$/i.test(String(post.text_color||""))?post.text_color:undefined}},
      e("div",{className:"leading-[1.9]"},e(BlogBody,{post}))),
     (Array.isArray(post.faqs)&&post.faqs.length?e("div",{className:"mt-10 rounded-2xl border border-[#B69CFF]/30 bg-[#F8F7FF]/30 p-6 sm:p-8"},e("h3",{className:"text-2xl font-bold grad mb-4"},"Frequently Asked Questions"),e("div",{className:"space-y-3"},post.faqs.map((faq,i)=>e("div",{key:i,className:"rounded-xl border border-[#B69CFF]/20 bg-white/60 p-4"},e("div",{className:"flex items-center gap-2 mb-2"},e("span",{className:"text-xl"},faq.icon||"❓"),e("h4",{className:"font-semibold text-[#25243A]"},faq.question)),e("p",{className:"text-[#25243A]/70 text-sm leading-relaxed"},faq.answer))))):null),
-    (Array.isArray(post.internal_links)&&post.internal_links.length?e("div",{className:"mt-10 rounded-2xl border border-[#B69CFF]/30 bg-[#F8F7FF]/30 p-6 sm:p-8"},e("h3",{className:"text-2xl font-bold grad mb-4"},"Related Posts"),e("div",{className:"grid sm:grid-cols-2 gap-4"},post.internal_links.map((link,i)=>e("a",{key:i,href:link.url||("#/blog/"+encodeURIComponent(link.slug||link.id||"")),className:"glass rounded-xl p-4 hover:bg-[#F3EDFF] transition"},e("h4",{className:"font-semibold text-[#8B5CF6] mb-1"},link.title||"Related post"),e("p",{className:"text-xs text-[#25243A]/60"},link.description||""))))):null),
-    e("div",{className:"mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#B69CFF]/30 pt-6"},e("a",{href:"#/blog",className:"text-sm font-semibold text-[#8B5CF6]"},"← Back to all posts"),e("a",{href:"#contact",className:"rounded-full px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5] shadow-md shadow-purple-300/50"},"Let's connect"))));
+    (Array.isArray(post.internal_links)&&post.internal_links.length?e("div",{className:"mt-10 rounded-2xl border border-[#B69CFF]/30 bg-[#F8F7FF]/30 p-6 sm:p-8"},e("h3",{className:"text-2xl font-bold grad mb-4"},"Related Posts"),e("div",{className:"grid sm:grid-cols-2 gap-4"},post.internal_links.map((link,i)=>e("a",{key:i,href:link.url||("/blog/"+encodeURIComponent(link.slug||link.id||"")),className:"glass rounded-xl p-4 hover:bg-[#F3EDFF] transition"},e("h4",{className:"font-semibold text-[#8B5CF6] mb-1"},link.title||"Related post"),e("p",{className:"text-xs text-[#25243A]/60"},link.description||""))))):null),
+    e("div",{className:"mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#B69CFF]/30 pt-6"},e("a",{href:"/blog",className:"text-sm font-semibold text-[#8B5CF6]"},"← Back to all posts"),e("a",{href:"#contact",className:"rounded-full px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5] shadow-md shadow-purple-300/50"},"Let's connect"))));
   return e("main",{className:"relative min-h-screen pt-28 sm:pt-32 pb-20 px-5 overflow-hidden"},
    e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.3)"}}),
    e("div",{"aria-hidden":true,className:"absolute bottom-20 -left-24 w-96 h-96 rounded-full blur-3xl",style:{background:"rgba(103,221,245,.22)"}}),
@@ -678,15 +678,16 @@ function BlogPage({slug,blogs,blogsLoading}){
     e("div",{className:"text-center max-w-2xl mx-auto"},e("p",{className:"text-xs tracking-[.3em] uppercase text-[#8B5CF6] font-semibold mb-3"},"Blog"),e("h1",{className:"text-4xl sm:text-5xl lg:text-6xl font-bold grad pb-1"},"Ideas & learnings"),e("p",{className:"mt-4 text-[#25243A]/65 leading-relaxed"},"Notes on digital marketing, web development, AI tools, design and the creative process — written while learning in public.")),
     posts.length?e("div",{className:"mt-14 grid md:grid-cols-2 lg:grid-cols-3 gap-6"},posts.map((p,i)=>e(BlogCard,{key:p.id||p.slug,post:p,i}))):e("div",{className:"mt-14 glass rounded-3xl p-12 text-center max-w-xl mx-auto"},e("p",{className:"text-4xl"},"✍️"),e("h2",{className:"mt-3 text-2xl font-bold"},"No posts published yet"),e("p",{className:"mt-2 text-sm text-[#25243A]/60"},"New articles will appear here as soon as they are published from the admin panel."))))}
 function useHashRoute(){const [hash,setHash]=S(location.hash||"#home");E(()=>{const onHash=()=>setHash(location.hash||"#home");addEventListener("hashchange",onHash);return()=>removeEventListener("hashchange",onHash)},[]);return hash}
-function App(){const rm=useRM(),hash=useHashRoute(),{blogs,blogsLoading}=useBlogs(),m=/^#\/blog(?:\/(.*))?$/.exec(hash);let blogSlug=null;
+function App(){const rm=useRM(),hash=useHashRoute(),{blogs,blogsLoading}=useBlogs(),m=/^#\/blog(?:\/(.*))?$/.exec(hash);const path=window.location.pathname;const pm=/^\/blog(?:\/(.*))?$/.exec(path);let blogSlug=null;let blogMode=!!m;
  if(m&&m[1]){try{blogSlug=decodeURIComponent(m[1])}catch(e){blogSlug=m[1]}}
+ if(pm&&pm[1]){try{blogSlug=decodeURIComponent(pm[1])}catch(e){blogSlug=pm[1]}blogMode=true;}else if(pm){blogMode=true;}
  E(()=>{if(rm||!window.gsap||!window.ScrollTrigger)return;gsap.registerPlugin(ScrollTrigger);
   gsap.utils.toArray("[data-speed]").forEach(el=>gsap.to(el,{y:()=>-parseFloat(el.dataset.speed)*90,ease:"none",scrollTrigger:{trigger:"#home",start:"top top",end:"bottom top",scrub:true}}));
   gsap.to("#bar",{scaleX:1,ease:"none",scrollTrigger:{trigger:document.body,start:"top top",end:"bottom bottom",scrub:.3}});
   gsap.utils.toArray("[data-par]").forEach(el=>{const k=parseFloat(el.dataset.par)*70;gsap.fromTo(el,{y:-k},{y:k,ease:"none",scrollTrigger:{trigger:el.closest("section"),start:"top bottom",end:"bottom top",scrub:true}})});
  },[rm]);
  E(()=>{if(hash.startsWith("#/"))return;const id=hash.replace(/^#/,"");if(!id||id==="home")return;const t=setTimeout(()=>{const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},60);return()=>clearTimeout(t)},[hash]);
- return e(React.Fragment,null,e("div",{id:"bar",className:"fixed top-0 left-0 right-0 h-[3px] z-[60] origin-left bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5]",style:{transform:"scaleX(0)"}}),e(Bg),e(Loader),e(Glow),e(Nav),m?e(BlogPage,{slug:blogSlug,blogs,blogsLoading}):e("main",null,e(Hero),e(About),e(Skills),e(Tools),e(Projects),e(Edu),e(Contact),e(FAQ)),e(Footer))}
+ return e(React.Fragment,null,e("div",{id:"bar",className:"fixed top-0 left-0 right-0 h-[3px] z-[60] origin-left bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5]",style:{transform:"scaleX(0)"}}),e(Bg),e(Loader),e(Glow),e(Nav),blogMode?e(BlogPage,{slug:blogSlug,blogs,blogsLoading}):e("main",null,e(Hero),e(About),e(Skills),e(Tools),e(Projects),e(Edu),e(Contact),e(FAQ)),e(Footer))}
 window.__root=ReactDOM.createRoot(document.getElementById("root"));
 window.__root.render(e(App));
 window.__renderCMS=()=>window.__root.render(e(App));
