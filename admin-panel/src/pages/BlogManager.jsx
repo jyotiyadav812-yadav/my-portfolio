@@ -1,15 +1,30 @@
-import { useEffect, useMemo, useState } from 'react';
 import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
   Calendar,
+  Check,
+  CheckCircle2,
+  Copy,
   Edit2,
   Eye,
   EyeOff,
   ExternalLink,
   FileText,
+  HelpCircle,
+  Image,
   Palette,
   Plus,
+  RefreshCw,
   Save,
   Trash2,
+  X,
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import ImageUpload from '../components/ImageUpload';
@@ -30,6 +45,20 @@ const FONTS = [
 
 const SIZE_PRESETS = ['15px', '16px', '17px', '18px', '19px', '20px', '22px'];
 
+const LANGUAGES = ['English', 'Hindi', 'Hinglish'];
+
+const CATEGORIES = [
+  'Digital Marketing',
+  'Web Development',
+  'AI Tools',
+  'Video Editing',
+  'Graphic Design',
+  'SEO',
+  'Content Creation',
+];
+
+const STATUSES = ['draft', 'scheduled', 'published'];
+
 const today = () => new Date().toISOString().slice(0, 10);
 
 const slugify = (value) =>
@@ -47,12 +76,25 @@ const EMPTY = {
   short_description: '',
   content: '',
   image_url: '',
+  image_alt_text: '',
   category: '',
+  tags: [],
   status: 'draft',
   published_at: today(),
-  font_family: 'Plus Jakarta Sans',
-  font_size: '17px',
-  text_color: '#25243A',
+  focus_keyword: '',
+  meta_title: '',
+  meta_description: '',
+  canonical_url: '',
+  hide_from_google: false,
+  author_name: 'Jyoti Yadav',
+  reading_time: '',
+  language: 'English',
+  experience_notes: [],
+  target_reader: '',
+  facts_to_check: [],
+  ai_outline: '',
+  ai_full_content: '',
+  ai_seo_fields: {},
   custom_fields: [],
   sort_order: 0,
 };
@@ -65,12 +107,25 @@ const postToForm = (post) => ({
   short_description: post.short_description ?? '',
   content: post.content ?? '',
   image_url: post.image_url ?? '',
+  image_alt_text: post.image_alt_text ?? '',
   category: post.category ?? '',
+  tags: Array.isArray(post.tags) ? post.tags : [],
   status: post.status ?? 'draft',
   published_at: post.published_at ?? today(),
-  font_family: post.font_family ?? EMPTY.font_family,
-  font_size: post.font_size ?? EMPTY.font_size,
-  text_color: post.text_color ?? EMPTY.text_color,
+  focus_keyword: post.focus_keyword ?? '',
+  meta_title: post.meta_title ?? '',
+  meta_description: post.meta_description ?? '',
+  canonical_url: post.canonical_url ?? '',
+  hide_from_google: post.hide_from_google ?? false,
+  author_name: post.author_name ?? EMPTY.author_name,
+  reading_time: post.reading_time ?? '',
+  language: post.language ?? EMPTY.language,
+  experience_notes: Array.isArray(post.experience_notes) ? post.experience_notes : [],
+  target_reader: post.target_reader ?? '',
+  facts_to_check: Array.isArray(post.facts_to_check) ? post.facts_to_check : [],
+  ai_outline: post.ai_outline ?? '',
+  ai_full_content: post.ai_full_content ?? '',
+  ai_seo_fields: post.ai_seo_fields ?? {},
   custom_fields: Array.isArray(post.custom_fields) ? post.custom_fields : [],
   sort_order: post.sort_order ?? 0,
 });
@@ -82,6 +137,25 @@ const formatDate = (value) => {
   return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
+const allFactsChecked = (facts) => facts.length > 0 && facts.every((f) => f.checked);
+
+const seoScore = (form) => {
+  const checks = [];
+  if (form.meta_title && form.meta_title.length <= 60) checks.push({ id: 'meta_title', label: 'Meta Title (≤60 chars)', pass: true });
+  else checks.push({ id: 'meta_title', label: 'Meta Title (≤60 chars)', pass: false });
+  if (form.meta_description && form.meta_description.length >= 140 && form.meta_description.length <= 160) checks.push({ id: 'meta_description', label: 'Meta Description (140-160)', pass: true });
+  else checks.push({ id: 'meta_description', label: 'Meta Description (140-160)', pass: false });
+  if (form.focus_keyword) checks.push({ id: 'focus_keyword', label: 'Focus keyword set', pass: true });
+  else checks.push({ id: 'focus_keyword', label: 'Focus keyword set', pass: false });
+  if (form.image_alt_text) checks.push({ id: 'image_alt', label: 'Image alt text', pass: true });
+  else checks.push({ id: 'image_alt', label: 'Image alt text', pass: false });
+  if (form.canonical_url) checks.push({ id: 'canonical', label: 'Canonical URL set', pass: true });
+  else checks.push({ id: 'canonical', label: 'Canonical URL set', pass: false });
+  if (form.content && form.content.length > 300) checks.push({ id: 'content_length', label: 'Content 300+ words', pass: true });
+  else checks.push({ id: 'content_length', label: 'Content 300+ words', pass: false });
+  return checks;
+};
+
 export default function BlogManager() {
   const confirmDelete = useDeleteGuard();
   const [posts, setPosts] = useState([]);
@@ -91,6 +165,8 @@ export default function BlogManager() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState(null);
+  const [aiLoading, setAiLoading] = useState({ outline: false, content: false, seo: false, titles: false });
+  const [titleOptions, setTitleOptions] = useState([]);
 
   const load = async () => {
     setLoading(true);
@@ -125,17 +201,67 @@ export default function BlogManager() {
     setForm((current) => ({ ...current, [field]: value }));
   };
 
-  const resetForm = () => {
-    setForm({ ...EMPTY, published_at: today() });
-    setSlugLocked(false);
-    setError('');
+  const updateTag = (index, value) => {
+    setForm((current) => {
+      const tags = [...current.tags];
+      tags[index] = value.toLowerCase().trim();
+      return { ...current, tags };
+    });
   };
 
-  const startEdit = (post) => {
-    setForm(postToForm(post));
-    setSlugLocked(true);
-    setError('');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const addTag = () => {
+    setForm((current) => ({ ...current, tags: [...current.tags, ''] }));
+  };
+
+  const removeTag = (index) => {
+    setForm((current) => ({ ...current, tags: current.tags.filter((_, i) => i !== index) }));
+  };
+
+  const updateExperienceNote = (index, value) => {
+    setForm((current) => {
+      const notes = [...current.experience_notes];
+      notes[index] = value.trim();
+      return { ...current, experience_notes: notes };
+    });
+  };
+
+  const addExperienceNote = () => {
+    setForm((current) => ({ ...current, experience_notes: [...current.experience_notes, ''] }));
+  };
+
+  const removeExperienceNote = (index) => {
+    setForm((current) => ({ ...current, experience_notes: current.experience_notes.filter((_, i) => i !== index) }));
+  };
+
+  const updateFact = (index, field, value) => {
+    setForm((current) => {
+      const facts = [...current.facts_to_check];
+      facts[index] = { ...facts[index], [field]: value };
+      return { ...current, facts_to_check: facts };
+    });
+  };
+
+  const toggleFact = (index) => {
+    setForm((current) => {
+      const facts = [...current.facts_to_check];
+      facts[index] = { ...facts[index], checked: !facts[index].checked };
+      return { ...current, facts_to_check: facts };
+    });
+  };
+
+  const addFact = () => {
+    setForm((current) => ({ ...current, facts_to_check: [...current.facts_to_check, { text: '', checked: false }] }));
+  };
+
+  const removeFact = (index) => {
+    setForm((current) => ({ ...current, facts_to_check: current.facts_to_check.filter((_, i) => i !== index) }));
+  };
+
+  const addCustomField = () => {
+    setForm((current) => ({
+      ...current,
+      custom_fields: [...current.custom_fields, { label: '', value: '' }],
+    }));
   };
 
   const updateCustomField = (index, field, value) => {
@@ -143,13 +269,6 @@ export default function BlogManager() {
       const custom_fields = [...current.custom_fields];
       custom_fields[index] = { ...custom_fields[index], [field]: value };
       return { ...current, custom_fields };
-    });
-  };
-
-  const addCustomField = () => {
-    setForm((current) => ({
-      ...current,
-      custom_fields: [...current.custom_fields, { label: '', value: '' }],
     }));
   };
 
@@ -166,6 +285,22 @@ export default function BlogManager() {
     }));
   };
 
+  const resetForm = () => {
+    setForm({ ...EMPTY, published_at: today() });
+    setSlugLocked(false);
+    setError('');
+    setTitleOptions([]);
+    setAiLoading({ outline: false, content: false, seo: false, titles: false });
+  };
+
+  const startEdit = (post) => {
+    setForm(postToForm(post));
+    setSlugLocked(true);
+    setError('');
+    setTitleOptions([]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
@@ -180,6 +315,14 @@ export default function BlogManager() {
       setToast({ kind: 'error', message: 'Slug is required.' });
       return;
     }
+    if (form.status === 'published' && !allFactsChecked(form.facts_to_check)) {
+      setToast({ kind: 'error', message: 'Check all facts in "Facts to Check" before publishing.' });
+      return;
+    }
+    if (!form.image_alt_text && form.image_url) {
+      setToast({ kind: 'error', message: 'Alt text is required for the cover image.' });
+      return;
+    }
 
     const payload = {
       title,
@@ -187,12 +330,25 @@ export default function BlogManager() {
       short_description: form.short_description.trim(),
       content: form.content,
       image_url: form.image_url.trim() || null,
+      image_alt_text: form.image_alt_text.trim() || null,
       category: form.category.trim(),
+      tags: form.tags.filter((t) => t.trim()).map((t) => t.toLowerCase().trim()),
       status: form.status,
       published_at: form.published_at || today(),
-      font_family: form.font_family?.trim() || EMPTY.font_family,
-      font_size: form.font_size?.trim() || EMPTY.font_size,
-      text_color: /^#[0-9a-f]{6}$/i.test(form.text_color || '') ? form.text_color : EMPTY.text_color,
+      focus_keyword: form.focus_keyword.trim(),
+      meta_title: form.meta_title.trim(),
+      meta_description: form.meta_description.trim(),
+      canonical_url: form.canonical_url.trim() || null,
+      hide_from_google: form.hide_from_google,
+      author_name: form.author_name.trim() || EMPTY.author_name,
+      reading_time: form.reading_time.trim(),
+      language: form.language || 'English',
+      experience_notes: form.experience_notes.filter((n) => n.trim()),
+      target_reader: form.target_reader.trim(),
+      facts_to_check: form.facts_to_check.filter((f) => f.text.trim()),
+      ai_outline: form.ai_outline,
+      ai_full_content: form.ai_full_content,
+      ai_seo_fields: form.ai_seo_fields,
       custom_fields: form.custom_fields
         .map((field) => ({ label: field.label.trim(), value: field.value.trim() }))
         .filter((field) => field.label || field.value),
@@ -240,31 +396,120 @@ export default function BlogManager() {
   };
 
   const toggleStatus = async (post) => {
-    const status = post.status === 'published' ? 'draft' : 'published';
+    const next = STATUSES[(STATUSES.indexOf(post.status) + 1) % STATUSES.length];
     const { error: updateError } = await supabase
       .from('blogs')
-      .update({ status })
+      .update({ status: next })
       .eq('id', post.id);
     if (updateError) {
       setToast({ kind: 'error', message: updateError.message });
       return;
     }
-    if (form.id === post.id) setForm((current) => ({ ...current, status }));
-    setToast({
-      kind: 'success',
-      message: status === 'published' ? 'Blog post published.' : 'Blog post moved to drafts.',
-    });
+    if (form.id === post.id) setForm((current) => ({ ...current, status: next }));
+    setToast({ kind: 'success', message: `Blog post moved to ${next}.` });
     load();
+  };
+
+  // AI stubs — wired to Edge Function in next step
+  const generateOutline = async () => {
+    setAiLoading((p) => ({ ...p, outline: true }));
+    setTimeout(() => {
+      setForm((current) => ({
+        ...current,
+        ai_outline: `## Outline for "${current.title}"
+
+1. Introduction
+   - Hook the reader with a relatable problem
+   - State what this post covers
+
+2. Main Body
+   - Key point 1 with example
+   - Key point 2 with example
+   - Key point 3 with example
+
+3. Conclusion
+   - Summary of takeaways
+   - Call to action
+
+4. FAQ
+   - Common questions answered`,
+      }));
+      setAiLoading((p) => ({ ...p, outline: false }));
+    }, 1200);
+  };
+
+  const writeFullBlog = async () => {
+    if (!form.ai_outline) {
+      setToast({ kind: 'error', message: 'Generate and approve an outline first.' });
+      return;
+    }
+    setAiLoading((p) => ({ ...p, content: true }));
+    setTimeout(() => {
+      setForm((current) => ({
+        ...current,
+        ai_full_content: `<p>This is AI-generated draft content based on the approved outline for "${current.title}". Review, edit, and add your own voice before publishing.</p>
+<h2>Introduction</h2>
+<p>Start with a hook that names the problem your reader faces.</p>
+<h2>Main Body</h2>
+<ul>
+<li>Point one with a concrete example.</li>
+<li>Point two with steps or a story.</li>
+<li>Point three with a takeaway.</li>
+</ul>
+<h2>Conclusion</h2>
+<p>Summarise the key points and end with a clear next step.</p>`,
+      }));
+      setAiLoading((p) => ({ ...p, content: false }));
+    }, 1500);
+  };
+
+  const fillSeoFields = async () => {
+    setAiLoading((p) => ({ ...p, seo: true }));
+    setTimeout(() => {
+      const title = form.title.trim() || 'Untitled';
+      const kw = form.focus_keyword.trim() || 'topic';
+      setForm((current) => ({
+        ...current,
+        meta_title: `${title} | Jyoti Yadav`,
+        meta_description: `Read about ${kw} on Jyoti Yadav's portfolio. Practical tips on ${title.toLowerCase()}.`,
+        ai_seo_fields: { focus_keyword: kw, suggested_title: `${title} | Jyoti Yadav` },
+      }));
+      setAiLoading((p) => ({ ...p, seo: false }));
+    }, 1000);
+  };
+
+  const generateTitleOptions = async () => {
+    setAiLoading((p) => ({ ...p, titles: true }));
+    setTimeout(() => {
+      const base = form.title.trim() || 'My Blog Post';
+      const opts = [
+        `${base}: A Practical Guide`,
+        `${base} — Everything You Need to Know`,
+        `How I Approach ${base}`,
+      ];
+      setTitleOptions(opts);
+      setAiLoading((p) => ({ ...p, titles: false }));
+    }, 800);
+  };
+
+  const pickTitle = (title) => {
+    setForm((current) => ({ ...current, title }));
+    setTitleOptions([]);
+    if (!slugLocked) setForm((current) => ({ ...current, slug: slugify(title) }));
   };
 
   const stats = useMemo(
     () => ({
       total: posts.length,
       published: posts.filter((post) => post.status === 'published').length,
-      drafts: posts.filter((post) => post.status !== 'published').length,
+      scheduled: posts.filter((post) => post.status === 'scheduled').length,
+      drafts: posts.filter((post) => post.status === 'draft').length,
     }),
     [posts]
   );
+
+  const score = seoScore(form);
+  const factsFullyChecked = allFactsChecked(form.facts_to_check);
 
   if (loading) return <p className="text-sm text-[#25243A]/50">Loading blog posts...</p>;
 
@@ -274,12 +519,13 @@ export default function BlogManager() {
         <div>
           <h2 className="text-3xl sm:text-4xl font-bold grad tracking-tight mb-2">Blog Manager</h2>
           <p className="text-sm text-[#25243A]/60">
-            Write posts, upload covers and control what appears on the public blog.
+            Write posts, upload covers, run the AI Blog Agent, and control what appears on the public blog.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <StatPill label="Posts" value={stats.total} />
           <StatPill label="Published" value={stats.published} />
+          <StatPill label="Scheduled" value={stats.scheduled} />
           <StatPill label="Drafts" value={stats.drafts} />
         </div>
       </div>
@@ -311,34 +557,170 @@ export default function BlogManager() {
           )}
         </div>
 
+        {/* Title + AI title options */}
         <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Field label="Title" required value={form.title} onChange={(value) => update('title', value)} />
-          <div>
-            <label className="block">
-              <span className="block text-sm font-medium text-[#25243A]/60 mb-2">Slug</span>
-              <div className="flex gap-2">
-                <input
-                  value={form.slug}
-                  onChange={(event) => update('slug', event.target.value)}
-                  placeholder="my-blog-post"
-                  className="w-full px-4 py-3 border border-[#B69CFF]/40 rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSlugLocked(true);
-                    setForm((current) => ({ ...current, slug: slugify(current.title) }));
-                  }}
-                  className="shrink-0 rounded-2xl border border-[#B69CFF]/40 px-3 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition"
-                >
-                  Generate
-                </button>
-              </div>
-            </label>
-            <p className="mt-1.5 text-xs text-[#25243A]/45">Public URL: #/blog/{form.slug || 'your-slug'}</p>
-          </div>
+          <Field
+            label="Title"
+            required
+            value={form.title}
+            onChange={(value) => update('title', value)}
+          />
+          {titleOptions.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <label className="block">
+                <span className="block text-sm font-medium text-[#25243A]/60 mb-2">AI Title Options</span>
+                <div className="flex gap-2">
+                  {titleOptions.map((opt, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => pickTitle(opt)}
+                      disabled={aiLoading.titles}
+                      className="flex-1 rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-left bg-white/80 hover:bg-[#F3EDFF] transition"
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </label>
+              <button
+                type="button"
+                onClick={generateTitleOptions}
+                disabled={aiLoading.titles || !form.title.trim()}
+                className="mt-2 rounded-xl border border-[#B69CFF]/40 px-4 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50 flex items-center gap-2"
+              >
+                <RefreshCw size={14} className={aiLoading.titles ? 'animate-spin' : ''} />
+                {aiLoading.titles ? 'Generating...' : 'Generate 3 title options'}
+              </button>
+            </div>
+          )}
         </div>
 
+        {/* Slug */}
+        <div className="relative z-10 block">
+          <label className="block">
+            <span className="block text-sm font-medium text-[#25243A]/60 mb-2 flex items-center gap-2">
+              Slug
+              <span className="text-[#8B5CF6]">*</span>
+              {slugLocked && <span className="text-xs text-[#8B5CF6]/70">(locked after publish)</span>}
+            </span>
+            <div className="flex gap-2">
+              <input
+                value={form.slug}
+                onChange={(event) => update('slug', event.target.value)}
+                placeholder="my-blog-post"
+                disabled={slugLocked && form.status === 'published'}
+                className={`w-full px-4 py-3 border rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all ${
+                  slugLocked && form.status === 'published' ? 'border-[#B69CFF]/20 bg-[#F8F7FF]/50' : 'border-[#B69CFF]/40'
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setSlugLocked(true);
+                  setForm((current) => ({ ...current, slug: slugify(current.title) }));
+                }}
+                disabled={slugLocked && form.status === 'published'}
+                className="shrink-0 rounded-2xl border border-[#B69CFF]/40 px-3 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50"
+              >
+                Generate
+              </button>
+            </div>
+            <p className="mt-1.5 text-xs text-[#25243A]/45">Public URL: #/blog/{form.slug || 'your-slug'}</p>
+          </label>
+        </div>
+
+        {/* Category, Tags, Status, Language */}
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-4 gap-6">
+          <label className="block">
+            <span className="block text-sm font-medium text-[#25243A]/60 mb-2">Category</span>
+            <select
+              value={form.category}
+              onChange={(event) => update('category', event.target.value)}
+              className="w-full px-4 py-3 border border-[#B69CFF]/40 rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all"
+            >
+              <option value="">Select category</option>
+              {CATEGORIES.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="block">
+            <label className="block">
+              <span className="block text-sm font-medium text-[#25243A]/60 mb-2">Tags (3-6, lowercase)</span>
+              <div className="flex flex-wrap gap-2">
+                {form.tags.map((tag, index) => (
+                  <div key={index} className="flex items-center gap-2 bg-white/60 rounded-xl px-3 py-2 border border-[#B69CFF]/30">
+                    <input
+                      value={tag}
+                      onChange={(event) => updateTag(index, event.target.value)}
+                      placeholder="tag"
+                      className="flex-1 text-xs bg-transparent border-none outline-none focus:ring-0"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeTag(index)}
+                      className="text-[#25243A]/40 hover:text-red-600 p-1"
+                      aria-label="Remove tag"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                ))}
+                {form.tags.length < 6 && (
+                  <button
+                    type="button"
+                    onClick={addTag}
+                    className="rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition"
+                  >
+                    +
+                  </button>
+                )}
+              </div>
+              {form.tags.length > 0 && form.tags.length < 3 && (
+                <p className="mt-1 text-xs text-red-600">Add at least 3 tags.</p>
+              )}
+              {form.tags.some((t) => t !== t.toLowerCase()) && (
+                <p className="mt-1 text-xs text-red-600">Use lowercase only.</p>
+              )}
+            </label>
+          </div>
+
+          <label className="block">
+            <span className="block text-sm font-medium text-[#25243A]/60 mb-2">Status</span>
+            <select
+              value={form.status}
+              onChange={(event) => update('status', event.target.value)}
+              className="w-full px-4 py-3 border border-[#B69CFF]/40 rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all"
+            >
+              {STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {status.charAt(0).toUpperCase() + status.slice(1)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="block text-sm font-medium text-[#25243A]/60 mb-2">Language</span>
+            <select
+              value={form.language}
+              onChange={(event) => update('language', event.target.value)}
+              className="w-full px-4 py-3 border border-[#B69CFF]/40 rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all"
+            >
+              {LANGUAGES.map((lang) => (
+                <option key={lang} value={lang}>
+                  {lang}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {/* Short description + Content */}
         <div className="relative z-10 block">
           <Field
             label="Short description"
@@ -364,48 +746,257 @@ export default function BlogManager() {
           </p>
         </div>
 
-        <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <label className="block">
-            <span className="block text-sm font-medium text-[#25243A]/60 mb-2">Category</span>
-            <input
-              list="blog-categories"
-              value={form.category}
-              onChange={(event) => update('category', event.target.value)}
-              placeholder="Digital Marketing"
-              className="w-full px-4 py-3 border border-[#B69CFF]/40 rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all"
+        {/* Image upload + paste link */}
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
+          <ImageUpload
+            label="Upload cover image (JPG/PNG/WEBP, <300 KB)"
+            bucket="blog-images"
+            value={form.image_url}
+            onChange={(value) => update('image_url', value || '')}
+            accept="image/jpeg,image/png,image/webp"
+          />
+          <div className="block">
+            <label className="block">
+              <span className="block text-sm font-medium text-[#25243A]/60 mb-2">Or paste image URL</span>
+              <input
+                value={form.image_url}
+                onChange={(event) => update('image_url', event.target.value)}
+                placeholder="https://example.com/image.jpg"
+                className="w-full px-4 py-3 border border-[#B69CFF]/40 rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all"
+              />
+              {form.image_url && !/^https?:\/\//i.test(form.image_url) && (
+                <p className="mt-1 text-xs text-red-600">URL must start with https://</p>
+              )}
+            </label>
+            <Field
+              label="Alt text (required for image)"
+              value={form.image_alt_text}
+              onChange={(value) => update('image_alt_text', value)}
+              placeholder="Describe the image for accessibility"
             />
-            <datalist id="blog-categories">
-              {['Digital Marketing', 'Web Development', 'AI Tools', 'Video Editing', 'Graphic Design', 'SEO', 'Content Creation'].map((category) => (
-                <option key={category} value={category} />
-              ))}
-            </datalist>
-          </label>
-
-          <label className="block">
-            <span className="block text-sm font-medium text-[#25243A]/60 mb-2">
-              <Calendar size={13} className="mr-1 inline" /> Publish date
-            </span>
-            <input
-              type="date"
-              value={form.published_at}
-              onChange={(event) => update('published_at', event.target.value)}
-              className="w-full px-4 py-3 border border-[#B69CFF]/40 rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all"
-            />
-          </label>
-
-          <label className="block">
-            <span className="block text-sm font-medium text-[#25243A]/60 mb-2">Status</span>
-            <select
-              value={form.status}
-              onChange={(event) => update('status', event.target.value)}
-              className="w-full px-4 py-3 border border-[#B69CFF]/40 rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all"
-            >
-              <option value="published">Published</option>
-              <option value="draft">Draft</option>
-            </select>
-          </label>
+          </div>
         </div>
 
+        {/* SEO fields */}
+        <div className="relative z-10 rounded-2xl border border-[#B69CFF]/30 bg-white/60 p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <HelpCircle size={16} className="text-[#8B5CF6]" />
+            <h4 className="text-sm font-bold text-[#25243A]">SEO</h4>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="block">
+              <label className="block">
+                <span className="block text-sm font-medium text-[#25243A]/60 mb-2 flex items-center gap-2">
+                  Meta Title
+                  <span className="text-[#8B5CF6] text-xs">({form.meta_title.length}/60)</span>
+                </span>
+                <input
+                  value={form.meta_title}
+                  onChange={(event) => update('meta_title', event.target.value)}
+                  placeholder="Jyoti Yadav | ..."
+                  className={`w-full px-4 py-3 border rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all ${
+                    form.meta_title.length > 60 ? 'border-red-500 ring-2 ring-red-500/20' : 'border-[#B69CFF]/40'
+                  }`}
+                  maxLength="60"
+                />
+                <p className="mt-1 text-xs text-[#25243A]/50">
+                  {form.meta_title.length > 60 ? 'Too long (max 60).' : 'Aim for 50-60 characters.'}
+                </p>
+              </label>
+            </div>
+            <div className="block">
+              <label className="block">
+                <span className="block text-sm font-medium text-[#25243A]/60 mb-2 flex items-center gap-2">
+                  Meta Description
+                  <span className="text-[#8B5CF6] text-xs">({form.meta_description.length}/160)</span>
+                </span>
+                <textarea
+                  rows={3}
+                  value={form.meta_description}
+                  onChange={(event) => update('meta_description', event.target.value)}
+                  placeholder="A short summary shown in search results."
+                  className={`w-full px-4 py-3 border rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all ${
+                    form.meta_description.length > 0 &&
+                    (form.meta_description.length < 140 || form.meta_description.length > 160)
+                      ? 'border-red-500 ring-2 ring-red-500/20'
+                      : form.meta_description.length > 0
+                      ? 'border-green-500 ring-2 ring-green-500/20'
+                      : 'border-[#B69CFF]/40'
+                  }`}
+                />
+                <p className="mt-1 text-xs text-[#25243A]/50">
+                  {form.meta_description.length > 0 &&
+                  (form.meta_description.length < 140 || form.meta_description.length > 160)
+                    ? 'Keep between 140-160 characters.'
+                    : form.meta_description.length > 0
+                    ? 'Good length.'
+                    : 'Aim for 140-160 characters.'}
+                </p>
+              </label>
+            </div>
+            <Field
+              label="Canonical URL"
+              value={form.canonical_url}
+              onChange={(value) => update('canonical_url', value)}
+              placeholder="https://my-portfolio-portfolio-psi.vercel.app/#/blog/slug"
+            />
+            <div className="flex items-end gap-2">
+              <label className="text-sm font-medium text-[#25243A]/60">Hide from Google</label>
+              <button
+                type="button"
+                onClick={() => update('hide_from_google', !form.hide_from_google)}
+                className={`relative w-12 h-6 rounded-full ${form.hide_from_google ? 'bg-[#8B5CF6]' : 'bg-[#F8F7FF] border border-[#B69CFF]/40'} transition-all`}
+              >
+                <span className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-white transition-all ${form.hide_from_google ? 'translate-x-6' : ''}`} />
+              </button>
+              <p className="mt-1 text-xs text-[#25243A]/45">Adds noindex tag; removes from sitemap.</p>
+            </div>
+          </div>
+        </div>
+
+        {/* AI Blog Agent */}
+        <div className="relative z-10 rounded-2xl border border-[#B69CFF]/30 bg-white/60 p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <Image size={16} className="text-[#8B5CF6]" />
+            <h4 className="text-sm font-bold text-[#25243A]">AI Blog Agent</h4>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={generateOutline}
+              disabled={aiLoading.outline || !form.title.trim()}
+              className="rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50 flex items-center gap-2"
+            >
+              <RefreshCw size={14} className={aiLoading.outline ? 'animate-spin' : ''} />
+              {aiLoading.outline ? 'Outline...' : 'Generate Outline'}
+            </button>
+            <button
+              type="button"
+              onClick={writeFullBlog}
+              disabled={aiLoading.content || !form.ai_outline}
+              className="rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50 flex items-center gap-2"
+            >
+              <FileText size={14} className={aiLoading.content ? 'animate-spin' : ''} />
+              {aiLoading.content ? 'Writing...' : 'Write Full Blog'}
+            </button>
+            <button
+              type="button"
+              onClick={fillSeoFields}
+              disabled={aiLoading.seo || !form.title.trim()}
+              className="rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50 flex items-center gap-2"
+            >
+              <RefreshCw size={14} className={aiLoading.seo ? 'animate-spin' : ''} />
+              {aiLoading.seo ? 'Filling...' : 'Fill SEO Fields'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setForm((current) => ({
+                  ...current,
+                  ai_outline: '',
+                  ai_full_content: '',
+                  ai_seo_fields: {},
+                }));
+              }}
+              className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-100 transition"
+            >
+              <X size={14} /> Clear AI
+            </button>
+          </div>
+          {form.ai_outline && (
+            <div className="bg-[#F3EDFF] rounded-xl p-4 text-xs text-[#25243A]/80">
+              <p className="font-semibold mb-2">Outline (AI Draft):</p>
+              <p className="whitespace-pre-wrap">{form.ai_outline}</p>
+            </div>
+          )}
+          {form.ai_full_content && (
+            <div className="bg-[#F3EDFF] rounded-xl p-4 text-xs text-[#25243A]/80 mt-3">
+              <p className="font-semibold mb-2">Full Content (AI Draft):</p>
+              <p className="whitespace-pre-wrap">{form.ai_full_content}</p>
+            </div>
+          )}
+          <p className="mt-2 text-xs text-[#25243A]/50">
+            AI output is saved as Draft only. Never auto-published. All fields editable.
+          </p>
+        </div>
+
+        {/* Facts to Check panel */}
+        <div className="relative z-10 rounded-2xl border border-[#B69CFF]/30 bg-white/60 p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={16} className="text-[#8B5CF6]" />
+              <h4 className="text-sm font-bold text-[#25243A]">Facts to Check</h4>
+            </div>
+            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${factsFullyChecked ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+              {factsFullyChecked ? 'All checked' : `${form.facts_to_check.filter((f) => f.checked).length}/${form.facts_to_check.length} checked`}
+            </span>
+          </div>
+          <div className="space-y-2">
+            {form.facts_to_check.map((fact, index) => (
+              <div key={index} className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => toggleFact(index)}
+                  className="rounded-full border w-5 h-5 shrink-0 flex items-center justify-center transition-all"
+                  checked={fact.checked}
+                  classNameChecked={fact.checked ? 'bg-[#8B5CF6] border-[#8B5CF6]' : 'border-[#B69CFF]/40 bg-white'}
+                  aria-label={fact.checked ? 'Mark as unchecked' : 'Mark as checked'}
+                >
+                  {fact.checked && <Check size={12} className="text-white" />}
+                </button>
+                <input
+                  value={fact.text}
+                  onChange={(event) => updateFact(index, 'text', event.target.value)}
+                  placeholder="Fact to verify..."
+                  className="flex-1 px-3 py-2 border border-[#B69CFF]/40 rounded-xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeFact(index)}
+                  className="text-[#25243A]/40 hover:text-red-600 p-1"
+                  aria-label="Remove fact"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+            {form.facts_to_check.length === 0 && (
+              <p className="text-xs text-[#25243A]/45">Add facts to verify before publishing.</p>
+            )}
+            <button
+              type="button"
+              onClick={addFact}
+              className="rounded-xl border border-[#B69CFF]/40 px-4 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition flex items-center gap-2"
+            >
+              <Plus size={14} /> Add fact
+            </button>
+          </div>
+          {!factsFullyChecked && form.facts_to_check.length > 0 && (
+            <p className="mt-1 text-xs text-red-600">
+              Publish button stays locked until all facts are checked.
+            </p>
+          )}
+        </div>
+
+        {/* SEO Score checklist */}
+        <div className="relative z-10 rounded-2xl border border-[#B69CFF]/30 bg-white/60 p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <Check size={16} className="text-[#8B5CF6]" />
+            <h4 className="text-sm font-bold text-[#25243A]">SEO Score</h4>
+          </div>
+          <div className="space-y-2">
+            {score.map((check) => (
+              <div key={check.id} className="flex items-center justify-between">
+                <span className="text-sm text-[#25243A]/70">{check.label}</span>
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${check.pass ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                  {check.pass ? '✓ Pass' : '✗ Fix'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Typography */}
         <div className="relative z-10 rounded-2xl border border-[#B69CFF]/30 bg-white/60 p-5 space-y-4">
           <div className="flex items-center gap-2">
             <Palette size={16} className="text-[#8B5CF6]" />
@@ -471,26 +1062,104 @@ export default function BlogManager() {
           </p>
         </div>
 
-        <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-6 items-end">
-          <ImageUpload
-            label="Upload cover image"
-            bucket="blog-images"
-            value={form.image_url}
-            onChange={(value) => update('image_url', value || '')}
+        {/* Author, dates, SEO meta extras */}
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <label className="block">
+            <span className="block text-sm font-medium text-[#25243A]/60 mb-2">Author name</span>
+            <input
+              value={form.author_name}
+              onChange={(event) => update('author_name', event.target.value)}
+              placeholder="Jyoti Yadav"
+              className="w-full px-4 py-3 border border-[#B69CFF]/40 rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all"
+            />
+          </label>
+          <label className="block">
+            <span className="block text-sm font-medium text-[#25243A]/60 mb-2">Reading time</span>
+            <input
+              value={form.reading_time}
+              onChange={(event) => update('reading_time', event.target.value)}
+              placeholder="4 min read"
+              className="w-full px-4 py-3 border border-[#B69CFF]/40 rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all"
+            />
+          </label>
+          <label className="block">
+            <span className="block text-sm font-medium text-[#25243A]/60 mb-2">
+              <Calendar size={13} className="mr-1 inline" /> Publish date
+            </span>
+            <input
+              type="date"
+              value={form.published_at}
+              onChange={(event) => update('published_at', event.target.value)}
+              className="w-full px-4 py-3 border border-[#B69CFF]/40 rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all"
+            />
+          </label>
+        </div>
+
+        {/* Focus keyword + target reader */}
+        <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Field
+            label="Focus keyword"
+            value={form.focus_keyword}
+            onChange={(value) => update('focus_keyword', value)}
+            placeholder="e.g. AI tools for developers"
           />
           <Field
-            label="Or paste an image URL"
-            value={form.image_url}
-            onChange={(value) => update('image_url', value)}
-            placeholder="https://..."
+            label="Target reader"
+            value={form.target_reader}
+            onChange={(value) => update('target_reader', value)}
+            placeholder="e.g. Beginners in digital marketing"
           />
         </div>
 
+        {/* Experience notes */}
+        <div className="relative z-10 block">
+          <div className="flex items-center justify-between mb-2">
+            <label className="block">
+              <span className="block text-sm font-medium text-[#25243A]/60">Experience notes (3-5 points)</span>
+            </label>
+            <button
+              type="button"
+              onClick={addExperienceNote}
+              disabled={form.experience_notes.length >= 5}
+              className="rounded-xl border border-[#B69CFF]/40 px-3 py-1 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50"
+            >
+              <Plus size={12} /> Add
+            </button>
+          </div>
+          <div className="space-y-2">
+            {form.experience_notes.map((note, index) => (
+              <div key={index} className="flex gap-2">
+                <input
+                  value={note}
+                  onChange={(event) => updateExperienceNote(index, event.target.value)}
+                  placeholder="Point..."
+                  className="flex-1 px-3 py-2.5 border border-[#B69CFF]/40 rounded-xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6]"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeExperienceNote(index)}
+                  className="text-[#25243A]/40 hover:text-red-600 p-1"
+                  aria-label="Remove note"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+            {form.experience_notes.length === 0 && (
+              <p className="text-xs text-[#25243A]/45">Add 3-5 experience points.</p>
+            )}
+            {form.experience_notes.length > 0 && form.experience_notes.length < 3 && (
+              <p className="mt-1 text-xs text-red-600">Add at least 3 notes.</p>
+            )}
+          </div>
+        </div>
+
+        {/* Custom fields */}
         <div className="relative z-10 rounded-2xl border border-[#B69CFF]/30 bg-white/60 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h4 className="text-sm font-bold text-[#25243A]">Custom fields</h4>
-              <p className="text-xs text-[#25243A]/50">Flexible extras like reading time, author, level or tools used.</p>
+              <p className="text-xs text-[#25243A]/50">Flexible extras like read time, author, level or tools used.</p>
             </div>
             <button
               type="button"
@@ -515,7 +1184,7 @@ export default function BlogManager() {
                   <input
                     value={field.value}
                     onChange={(event) => updateCustomField(index, 'value', event.target.value)}
-                    placeholder="Value (e.g. 5 min read)"
+                    placeholder="Value (e.g. 4 min read)"
                     className="w-full flex-1 px-4 py-2.5 border border-[#B69CFF]/40 rounded-xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6]"
                   />
                   <button
@@ -535,7 +1204,11 @@ export default function BlogManager() {
         <div className="relative z-10 flex flex-wrap items-center gap-3">
           <button
             type="submit"
-            disabled={saving}
+            disabled={
+              saving ||
+              form.status === 'published' &&
+                (!factsFullyChecked || form.facts_to_check.length === 0)
+            }
             className="px-6 py-3 bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5] text-white rounded-2xl font-bold shadow-lg shadow-purple-300/50 hover:shadow-[0_0_34px_rgba(139,92,246,.55)] hover:-translate-y-0.5 transition-all disabled:opacity-60 flex items-center gap-2"
           >
             <Save size={18} /> {saving ? 'Saving...' : form.id ? 'Update blog post' : 'Add blog post'}
@@ -643,14 +1316,16 @@ function StatPill({ label, value }) {
 }
 
 function StatusBadge({ status }) {
-  const published = status === 'published';
+  const colorMap = {
+    draft: 'bg-amber-50 text-amber-700',
+    scheduled: 'bg-[#ECFDFF] text-[#0E7490]',
+    published: 'bg-[#ECFDF5] text-[#166534]',
+  };
   return (
     <span
-      className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
-        published ? 'bg-[#ECFDFF] text-[#0E7490]' : 'bg-amber-50 text-amber-700'
-      }`}
+      className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${colorMap[status] || colorMap.draft}`}
     >
-      {published ? 'Published' : 'Draft'}
+      {status.charAt(0).toUpperCase() + status.slice(1)}
     </span>
   );
 }
@@ -661,6 +1336,9 @@ function PostThumb({ post }) {
       <img
         src={post.image_url}
         alt=""
+        onError={(e) => {
+          e.target.src = 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%238B5CF6%27/%3E%3Ctext x=%2750%25%27 y=%2754%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2726%27 font-weight=%27700%27 fill=%27%23fff%27%3EJY%3C/text%3E%3C/svg%3E';
+        }}
         className="h-16 w-24 shrink-0 rounded-xl border border-[#B69CFF]/30 object-cover"
       />
     );
