@@ -230,7 +230,30 @@ const D={
   ["AI Student Career Agent","A concept for an AI agent that helps students explore career paths.","#B69CFF,#FFD6EA","🧭"],
   ["CSC Centre Website","A website for a Common Service Centre, built with a modern React stack.","#67DDF5,#B69CFF","🌐"]]
 };
-D.blogs = window.PORTFOLIO_FALLBACK_BLOGS || [];
+const [blogs, setBlogs] = S([]);
+const [blogsLoading, setBlogsLoading] = S(true);
+
+async function fetchBlogs() {
+  try {
+    const url = window.PORTFOLIO_SUPABASE_URL || 'https://ytifshsbiqtntgjshqpm.supabase.co';
+    const key = window.PORTFOLIO_SUPABASE_KEY || 'sb_publishable_G9RXhsTAqSDPOIs0Sbbe3g_THoGdzJc';
+    const response = await fetch(`${url}/rest/v1/blogs?select=*&status=eq.published&hide_from_google=eq.false&order=published_at.desc`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    });
+    if (response.ok) {
+      const data = await response.json();
+      setBlogs(data || []);
+    } else {
+      setBlogs(window.PORTFOLIO_FALLBACK_BLOGS || []);
+    }
+  } catch (err) {
+    setBlogs(window.PORTFOLIO_FALLBACK_BLOGS || []);
+  } finally {
+    setBlogsLoading(false);
+  }
+}
+
+fetchBlogs();
 const SKILLS=[["HTML","Semantic, accessible markup","</>"],["CSS","Layouts, styling & polish","✦"],["JavaScript","Interactive basics","JS"],["Frontend Web Development","Building responsive UIs","◧"],["AI Tools & Prompt Engineering","Getting the best out of AI","AI"],["Video Editing","Stories told in motion","▶"],["Graphic Designing","Eye-catching visuals","◐"],["Digital Marketing","Reaching the right audience","◎"],["SEO","Helping sites get found","⌕"],["Content Creation","Ideas turned into content","✎"],["Website Designing","Clean, modern layouts","◈"],["Social Media Management","Building a presence online","@"],["Creative Problem-Solving","Fresh ideas for real challenges","✧"]];
 
 /* ====== LOGOS (simplified brand marks; swap for official SVGs if desired) ====== */
@@ -517,34 +540,61 @@ function BlogMeta({post}){
  return e("div",{className:"flex flex-wrap items-center gap-2.5 text-xs font-semibold"},
   post.category?e("span",{className:"rounded-full bg-[#F3EDFF] px-3 py-1 text-[#8B5CF6]"},post.category):null,
   e("span",{className:"flex items-center gap-1.5 text-[#25243A]/55"},e("span",{className:"w-1 h-1 rounded-full bg-[#B69CFF]"}),e("span",null,blogDate(post.published_at))))}
+function readingTimeText(content, preset) {
+  if (preset) return preset;
+  if (!content) return "3 min read";
+  const words = content.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean).length;
+  const minutes = Math.ceil(words / 200);
+  return minutes + " min read";
+}
+
 function BlogCard({post,i}){
- const href="#/blog/"+encodeURIComponent(post.slug||post.id||"");
- return e(R,{d:(i%3)*.08,y:34},e("a",{href,className:"glass gb card rounded-3xl overflow-hidden h-full flex flex-col group"},
+  const href="#/blog/"+encodeURIComponent(post.slug||post.id||"");
+  return e(R,{d:(i%3)*.08,y:34},e("a",{href,className:"glass gb card rounded-3xl overflow-hidden h-full flex flex-col group"},
   e("div",{className:"h-48 overflow-hidden"},e(BlogCover,{post,className:"w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"})),
   e("div",{className:"p-6 flex flex-col flex-1"},e(BlogMeta,{post}),e("h3",{className:"mt-3 text-xl font-bold leading-snug group-hover:text-[#8B5CF6] transition-colors"},post.title),e("p",{className:"mt-2 text-sm text-[#25243A]/65 leading-relaxed flex-1"},post.short_description),
-   e("span",{className:"mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#8B5CF6]"},e("span",null,"Read article"),e("span",{className:"transition-transform duration-300 group-hover:translate-x-1"},"→")))))}
+   e("div",{className:"mt-4 flex items-center justify-between"},e("span",{className:"text-xs text-[#25243A]/50"},post.author_name||"Jyoti Yadav"),e("span",{className:"text-xs text-[#25243A]/50"},readingTimeText(post.content, post.reading_time))),e("span",{className:"mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#8B5CF6]"},e("span",null,"Read article"),e("span",{className:"transition-transform duration-300 group-hover:translate-x-1"},"→")))))}
 function BlogPage({slug}){
-  const posts=(D.blogs||[]).filter(p=>!p.status||p.status==="published");
+  const posts=(blogs||[]).filter(p=>!p.status||p.status==="published");
   const post=slug?posts.find(p=>String(p.slug)===String(slug)):null;
   E(()=>{window.scrollTo(0,0)},[slug]);
   E(()=>{
+    if (blogsLoading) return;
     const base=post?post.title+" · "+(D.siteName||"Jyoti Yadav"):slug?"Post not found · "+(D.siteName||"Jyoti Yadav"):"Blog · "+(D.siteName||"Jyoti Yadav");
     document.title=base;
-    const desc=post&&post.short_description||"Notes on digital marketing, web development, AI tools and creativity by Jyoti Yadav.";
+    const desc=post&&(post.meta_description||post.short_description)||"Notes on digital marketing, web development, AI tools and creativity by Jyoti Yadav.";
     const meta=document.querySelector('meta[name="description"]');
     if(meta)meta.setAttribute("content",desc);
     const url=post?"https://my-portfolio-portfolio-psi.vercel.app/#/blog/"+encodeURIComponent(post.slug):"https://my-portfolio-portfolio-psi.vercel.app/#/blog";
     const img=post&&post.image_url?post.image_url:"https://my-portfolio-portfolio-psi.vercel.app/ogimage.png";
     const updateMeta=(selector,attr,value)=>{const el=document.querySelector(selector);if(el)el.setAttribute(attr,value)};
-    updateMeta('meta[property="og:title"]',"content",post?post.title:slug?"Post not found":"Blog · Jyoti Yadav");
+    updateMeta('meta[property="og:title"]',"content",post?(post.meta_title||post.title):slug?"Post not found":"Blog · Jyoti Yadav");
     updateMeta('meta[property="og:description"]',"content",desc);
     updateMeta('meta[property="og:url"]',"content",url);
     updateMeta('meta[property="og:image"]',"content",img);
     updateMeta('meta[property="og:type"]',"content",post?"article":slug?"website":"blog");
-    updateMeta('meta[name="twitter:title"]',"content",post?post.title:slug?"Post not found":"Blog · Jyoti Yadav");
+    updateMeta('meta[name="twitter:title"]',"content",post?(post.meta_title||post.title):slug?"Post not found":"Blog · Jyoti Yadav");
     updateMeta('meta[name="twitter:description"]',"content",desc);
     updateMeta('meta[name="twitter:image"]',"content",img);
     updateMeta('meta[name="twitter:card"]',"content","summary_large_image");
+
+    // Canonical URL link tag
+    const canonUrl = post && post.canonical_url ? post.canonical_url : url;
+    let canon = document.querySelector('link[rel="canonical"]');
+    if(!canon){canon=document.createElement('link');canon.rel='canonical';document.head.appendChild(canon);}
+    canon.href=canonUrl;
+
+    // Noindex when hide_from_google
+    const robotsMeta = document.querySelector('meta[name="robots"]');
+    if(post && post.hide_from_google) {
+      if(robotsMeta) robotsMeta.setAttribute("content","noindex, follow");
+      else {
+        const m=document.createElement('meta');m.name="robots";m.content="noindex, follow";document.head.appendChild(m);
+      }
+    } else if(robotsMeta) {
+      robotsMeta.setAttribute("content","index, follow");
+    }
+
     if(post){
       const articleSchema={
         "@context":"https://schema.org",
@@ -555,7 +605,7 @@ function BlogPage({slug}){
         "url":url,
         "datePublished":post.published_at||new Date().toISOString(),
         "dateModified":post.updated_at||post.published_at||new Date().toISOString(),
-        "author":{"@type":"Person","name":"Jyoti Yadav","url":"https://my-portfolio-portfolio-psi.vercel.app/"},
+        "author":{"@type":"Person","name":post.author_name||"Jyoti Yadav","url":"https://my-portfolio-portfolio-psi.vercel.app/"},
         "publisher":{"@type":"Organization","name":"Jyoti Yadav Portfolio","logo":{"@type":"ImageObject","url":"https://my-portfolio-portfolio-psi.vercel.app/ogimage.png"}},
         "mainEntityOfPage":{"@type":"WebPage","@id":url}
       };
@@ -574,7 +624,7 @@ function BlogPage({slug}){
         "description":"Notes on digital marketing, web development, AI tools, design and the creative process",
         "url":"https://my-portfolio-portfolio-psi.vercel.app/#/blog",
         "author":{"@type":"Person","name":"Jyoti Yadav"},
-        "blogPosts":posts.filter(p=>!p.status||p.status==="published").map(p=>({
+        "blogPosts":posts.map(p=>({
           "@type":"BlogPosting",
           "headline":p.title,
           "url":"https://my-portfolio-portfolio-psi.vercel.app/#/blog/"+encodeURIComponent(p.slug),
@@ -594,30 +644,33 @@ function BlogPage({slug}){
       const existing2=document.getElementById("blog-listing-schema");
       if(existing2)existing2.remove();
     }
-  },[post,slug,posts]);
- E(()=>{const family=post&&typeof post.font_family==="string"?post.font_family.replace(/["']/g,"").trim():"";if(!family||/^(georgia|serif|sans-serif|system-ui)$/i.test(family))return;const id="blog-font-"+family.toLowerCase().replace(/[^a-z0-9]+/g,"-");if(document.getElementById(id))return;const link=document.createElement("link");link.id=id;link.rel="stylesheet";link.href="https://fonts.googleapis.com/css2?family="+family.replace(/\s+/g,"+")+":wght@400;500;600;700&display=swap";document.head.appendChild(link)},[post&&post.font_family]);
- if(slug&&!post)return e("main",{className:"relative min-h-screen pt-32 pb-20 px-5 overflow-hidden"},
-  e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.28)"}}),
-  e("div",{className:"relative z-10 max-w-2xl mx-auto glass gb rounded-3xl p-10 text-center"},e("p",{className:"text-5xl"},"🔍"),e("h1",{className:"mt-4 text-3xl font-bold grad"},"Post not found"),e("p",{className:"mt-3 text-[#25243A]/65"},"This blog post may have been removed or is still a draft."),e("a",{href:"#/blog",className:"mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5] shadow-lg shadow-purple-300/50"},"← Back to blog")));
- if(post)return e("main",{className:"relative pt-28 sm:pt-32 pb-20 px-5 overflow-hidden"},
-  e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.28)"}}),
-  e("div",{"aria-hidden":true,className:"absolute top-1/2 -left-24 w-80 h-80 rounded-full blur-3xl",style:{background:"rgba(103,221,245,.22)"}}),
-  e("article",{className:"relative z-10 max-w-3xl mx-auto"},
-   e("a",{href:"#/blog",className:"inline-flex items-center gap-2 text-sm font-semibold text-[#8B5CF6] hover:gap-3 transition-all"},"← All blog posts"),
-   e("div",{className:"mt-5"},e(BlogMeta,{post})),
-   e("h1",{className:"mt-4 text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight pb-1 grad"},post.title),
-   post.short_description?e("p",{className:"mt-4 text-base sm:text-lg text-[#25243A]/70 leading-relaxed"},post.short_description):null,
-   e("div",{className:"mt-8 rounded-[2rem] p-1.5 bg-gradient-to-br from-[#B69CFF] via-[#67DDF5] to-[#FFD6EA] shadow-2xl shadow-purple-300/40"},e("div",{className:"overflow-hidden rounded-[1.7rem]"},e(BlogCover,{post,className:"w-full aspect-[16/9] object-cover"}))),
-   e("div",{className:"mt-8 glass gb rounded-[2rem] p-6 sm:p-10",style:{fontFamily:'"'+String(post.font_family||"Plus Jakarta Sans").replace(/["']/g,"")+'", "Plus Jakarta Sans", system-ui, sans-serif',fontSize:/^\d+(\.\d+)?(px|rem|em|%)$/.test(String(post.font_size||""))?post.font_size:undefined,color:/^#[0-9a-f]{3,8}$/i.test(String(post.text_color||""))?post.text_color:undefined}},
-    e("div",{className:"leading-[1.9]"},e(BlogBody,{post}))),
-   (Array.isArray(post.custom_fields)?post.custom_fields.filter(f=>f&&(f.label||f.value)):[]).length?e("div",{className:"mt-6 grid sm:grid-cols-2 gap-3"},post.custom_fields.filter(f=>f&&(f.label||f.value)).map((f,i)=>e("div",{key:i,className:"glass rounded-2xl px-5 py-4"},e("p",{className:"text-[10px] font-bold uppercase tracking-[.2em] text-[#8B5CF6]/70"},f.label),e("p",{className:"mt-1 text-sm font-semibold text-[#25243A]"},f.value)))):null,
-   e("div",{className:"mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#B69CFF]/30 pt-6"},e("a",{href:"#/blog",className:"text-sm font-semibold text-[#8B5CF6]"},"← Back to all posts"),e("a",{href:"#contact",className:"rounded-full px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5] shadow-md shadow-purple-300/50"},"Let's connect"))));
- return e("main",{className:"relative min-h-screen pt-28 sm:pt-32 pb-20 px-5 overflow-hidden"},
-  e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.3)"}}),
-  e("div",{"aria-hidden":true,className:"absolute bottom-20 -left-24 w-96 h-96 rounded-full blur-3xl",style:{background:"rgba(103,221,245,.22)"}}),
-  e("div",{className:"relative z-10 max-w-6xl mx-auto"},
-   e("div",{className:"text-center max-w-2xl mx-auto"},e("p",{className:"text-xs tracking-[.3em] uppercase text-[#8B5CF6] font-semibold mb-3"},"Blog"),e("h1",{className:"text-4xl sm:text-5xl lg:text-6xl font-bold grad pb-1"},"Ideas & learnings"),e("p",{className:"mt-4 text-[#25243A]/65 leading-relaxed"},"Notes on digital marketing, web development, AI tools, design and the creative process — written while learning in public.")),
-   posts.length?e("div",{className:"mt-14 grid md:grid-cols-2 lg:grid-cols-3 gap-6"},posts.map((p,i)=>e(BlogCard,{key:p.id||p.slug,post:p,i}))):e("div",{className:"mt-14 glass rounded-3xl p-12 text-center max-w-xl mx-auto"},e("p",{className:"text-4xl"},"✍️"),e("h2",{className:"mt-3 text-2xl font-bold"},"No posts published yet"),e("p",{className:"mt-2 text-sm text-[#25243A]/60"},"New articles will appear here as soon as they are published from the admin panel."))))}
+  },[post,slug,posts,blogsLoading]);
+  E(()=>{const family=post&&typeof post.font_family==="string"?post.font_family.replace(/["']/g,"").trim():"";if(!family||/^(georgia|serif|sans-serif|system-ui)$/i.test(family))return;const id="blog-font-"+family.toLowerCase().replace(/[^a-z0-9]+/g,"-");if(document.getElementById(id))return;const link=document.createElement("link");link.id=id;link.rel="stylesheet";link.href="https://fonts.googleapis.com/css2?family="+family.replace(/\s+/g,"+")+":wght@400;500;600;700&display=swap";document.head.appendChild(link)},[post&&post.font_family]);
+  if(blogsLoading)return e("main",{className:"relative min-h-screen pt-32 pb-20 px-5 overflow-hidden"},e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.28)"}}),e("div",{className:"relative z-10 max-w-2xl mx-auto glass gb rounded-3xl p-10 text-center"},e("p",{className:"text-5xl"},"⏳"),e("h1",{className:"mt-4 text-3xl font-bold grad"},"Loading blog...")));
+  if(slug&&!post)return e("main",{className:"relative min-h-screen pt-32 pb-20 px-5 overflow-hidden"},
+   e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.28)"}}),
+   e("div",{className:"relative z-10 max-w-2xl mx-auto glass gb rounded-3xl p-10 text-center"},e("p",{className:"text-5xl"},"🔍"),e("h1",{className:"mt-4 text-3xl font-bold grad"},"Post not found"),e("p",{className:"mt-3 text-[#25243A]/65"},"This blog post may have been removed or is still a draft."),e("a",{href:"#/blog",className:"mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5] shadow-lg shadow-purple-300/50"},"← Back to blog")));
+  if(post)return e("main",{className:"relative pt-28 sm:pt-32 pb-20 px-5 overflow-hidden"},
+   e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.28)"}}),
+   e("div",{"aria-hidden":true,className:"absolute top-1/2 -left-24 w-80 h-80 rounded-full blur-3xl",style:{background:"rgba(103,221,245,.22)"}}),
+   e("article",{className:"relative z-10 max-w-3xl mx-auto"},
+    e("a",{href:"#/blog",className:"inline-flex items-center gap-2 text-sm font-semibold text-[#8B5CF6] hover:gap-3 transition-all"},"← All blog posts"),
+    e("div",{className:"mt-5"},e(BlogMeta,{post})),
+    e("h1",{className:"mt-4 text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight pb-1"},post.title),
+    post.short_description?e("p",{className:"mt-4 text-base sm:text-lg text-[#25243A]/70 leading-relaxed"},post.short_description):null,
+    e("div",{className:"mt-6 flex items-center gap-4 text-sm text-[#25243A]/60"},e("span",{className:"flex items-center gap-2"},e("span",{className:"w-5 h-5 rounded-full bg-[#8B5CF6]/20 grid place-items-center text-[10px] text-[#8B5CF6]"},post.author_name?post.author_name.slice(0,2):"JY"),e("span",null,post.author_name||"Jyoti Yadav")),e("span",{className:"w-px h-4 bg-[#B69CFF]/30"}),e("span",null,blogDate(post.published_at)),post.updated_at&&post.updated_at!==post.published_at?e("span",{className:"flex items-center gap-1"},e("span",{className:"text-[10px]"},"Updated"),e("span",null,blogDate(post.updated_at))):null,e("span",{className:"flex items-center gap-1"},e("span",{className:"text-[10px]"},readingTimeText(post.content, post.reading_time))))),
+    e("div",{className:"mt-8 rounded-[2rem] p-1.5 bg-gradient-to-br from-[#B69CFF] via-[#67DDF5] to-[#FFD6EA] shadow-2xl shadow-purple-300/40"},e("div",{className:"overflow-hidden rounded-[1.7rem]"},e(BlogCover,{post,className:"w-full aspect-[16/9] object-cover"}))),
+    e("div",{className:"mt-8 glass gb rounded-[2rem] p-6 sm:p-10",style:{fontFamily:'"'+String(post.font_family||"Plus Jakarta Sans").replace(/["']/g,"")+'", "Plus Jakarta Sans", system-ui, sans-serif',fontSize:/^\d+(\.\d+)?(px|rem|em|%)$/.test(String(post.font_size||""))?post.font_size:undefined,color:/^#[0-9a-f]{3,8}$/i.test(String(post.text_color||""))?post.text_color:undefined}},
+     e("div",{className:"leading-[1.9]"},e(BlogBody,{post}))),
+    (Array.isArray(post.faqs)&&post.faqs.length?e("div",{className:"mt-10 rounded-2xl border border-[#B69CFF]/30 bg-[#F8F7FF]/30 p-6 sm:p-8"},e("h3",{className:"text-2xl font-bold grad mb-4"},"Frequently Asked Questions"),e("div",{className:"space-y-3"},post.faqs.map((faq,i)=>e("div",{key:i,className:"rounded-xl border border-[#B69CFF]/20 bg-white/60 p-4"},e("div",{className:"flex items-center gap-2 mb-2"},e("span",{className:"text-xl"},faq.icon||"❓"),e("h4",{className:"font-semibold text-[#25243A]"},faq.question)),e("p",{className:"text-[#25243A]/70 text-sm leading-relaxed"},faq.answer))))):null,
+    (Array.isArray(post.internal_links)&&post.internal_links.length?e("div",{className:"mt-10 rounded-2xl border border-[#B69CFF]/30 bg-[#F8F7FF]/30 p-6 sm:p-8"},e("h3",{className:"text-2xl font-bold grad mb-4"},"Related Posts"),e("div",{className:"grid sm:grid-cols-2 gap-4"},post.internal_links.map((link,i)=>e("a",{key:i,href:link.url||("#/blog/"+encodeURIComponent(link.slug||link.id||"")),className:"glass rounded-xl p-4 hover:bg-[#F3EDFF] transition"},e("h4",{className:"font-semibold text-[#8B5CF6] mb-1"},link.title||"Related post"),e("p",{className:"text-xs text-[#25243A]/60"},link.description||""))))):null,
+    e("div",{className:"mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#B69CFF]/30 pt-6"},e("a",{href:"#/blog",className:"text-sm font-semibold text-[#8B5CF6]"},"← Back to all posts"),e("a",{href:"#contact",className:"rounded-full px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5] shadow-md shadow-purple-300/50"},"Let's connect"))));
+  return e("main",{className:"relative min-h-screen pt-28 sm:pt-32 pb-20 px-5 overflow-hidden"},
+   e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.3)"}}),
+   e("div",{"aria-hidden":true,className:"absolute bottom-20 -left-24 w-96 h-96 rounded-full blur-3xl",style:{background:"rgba(103,221,245,.22)"}}),
+   e("div",{className:"relative z-10 max-w-6xl mx-auto"},
+    e("div",{className:"text-center max-w-2xl mx-auto"},e("p",{className:"text-xs tracking-[.3em] uppercase text-[#8B5CF6] font-semibold mb-3"},"Blog"),e("h1",{className:"text-4xl sm:text-5xl lg:text-6xl font-bold grad pb-1"},"Ideas & learnings"),e("p",{className:"mt-4 text-[#25243A]/65 leading-relaxed"},"Notes on digital marketing, web development, AI tools, design and the creative process — written while learning in public.")),
+    posts.length?e("div",{className:"mt-14 grid md:grid-cols-2 lg:grid-cols-3 gap-6"},posts.map((p,i)=>e(BlogCard,{key:p.id||p.slug,post:p,i}))):e("div",{className:"mt-14 glass rounded-3xl p-12 text-center max-w-xl mx-auto"},e("p",{className:"text-4xl"},"✍️"),e("h2",{className:"mt-3 text-2xl font-bold"},"No posts published yet"),e("p",{className:"mt-2 text-sm text-[#25243A]/60"},"New articles will appear here as soon as they are published from the admin panel."))))}
 function useHashRoute(){const [hash,setHash]=S(location.hash||"#home");E(()=>{const onHash=()=>setHash(location.hash||"#home");addEventListener("hashchange",onHash);return()=>removeEventListener("hashchange",onHash)},[]);return hash}
 function App(){const rm=useRM(),hash=useHashRoute(),m=/^#\/blog(?:\/(.*))?$/.exec(hash);let blogSlug=null;
  if(m&&m[1]){try{blogSlug=decodeURIComponent(m[1])}catch(e){blogSlug=m[1]}}
