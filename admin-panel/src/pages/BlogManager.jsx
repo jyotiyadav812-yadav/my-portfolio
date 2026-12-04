@@ -405,32 +405,38 @@ export default function BlogManager() {
     load();
   };
 
-  // AI stubs — wired to Edge Function in next step
+  // AI Blog Agent — calls Supabase Edge Function (API key stays server-side)
+  const aiInvoke = async (action, payload) => {
+    const { data, error } = await supabase.functions.invoke('ai-blog-agent', {
+      body: { action, ...payload },
+    });
+    if (error) throw new Error(error.message || 'AI function error');
+    return data;
+  };
+
   const generateOutline = async () => {
+    if (!form.title.trim()) {
+      setToast({ kind: 'error', message: 'Enter a title first.' });
+      return;
+    }
     setAiLoading((p) => ({ ...p, outline: true }));
-    setTimeout(() => {
+    try {
+      const result = await aiInvoke('generate_outline', {
+        title: form.title,
+        category: form.category,
+        language: form.language,
+        focus_keyword: form.focus_keyword,
+      });
       setForm((current) => ({
         ...current,
-        ai_outline: `## Outline for "${current.title}"
-
-1. Introduction
-   - Hook the reader with a relatable problem
-   - State what this post covers
-
-2. Main Body
-   - Key point 1 with example
-   - Key point 2 with example
-   - Key point 3 with example
-
-3. Conclusion
-   - Summary of takeaways
-   - Call to action
-
-4. FAQ
-   - Common questions answered`,
+        ai_outline: result.content || '',
       }));
+      setToast({ kind: 'success', message: 'Outline generated. Review and edit as needed.' });
+    } catch (err) {
+      setToast({ kind: 'error', message: err.message || 'Outline generation failed.' });
+    } finally {
       setAiLoading((p) => ({ ...p, outline: false }));
-    }, 1200);
+    }
   };
 
   const writeFullBlog = async () => {
@@ -439,52 +445,131 @@ export default function BlogManager() {
       return;
     }
     setAiLoading((p) => ({ ...p, content: true }));
-    setTimeout(() => {
+    try {
+      const result = await aiInvoke('write_full_blog', {
+        title: form.title,
+        outline: form.ai_outline,
+        category: form.category,
+        language: form.language,
+        focus_keyword: form.focus_keyword,
+      });
       setForm((current) => ({
         ...current,
-        ai_full_content: `<p>This is AI-generated draft content based on the approved outline for "${current.title}". Review, edit, and add your own voice before publishing.</p>
-<h2>Introduction</h2>
-<p>Start with a hook that names the problem your reader faces.</p>
-<h2>Main Body</h2>
-<ul>
-<li>Point one with a concrete example.</li>
-<li>Point two with steps or a story.</li>
-<li>Point three with a takeaway.</li>
-</ul>
-<h2>Conclusion</h2>
-<p>Summarise the key points and end with a clear next step.</p>`,
+        ai_full_content: result.content || '',
+        status: 'draft', // AI output always saved as Draft
       }));
+      setToast({ kind: 'success', message: 'Full blog written as Draft. Review before publishing.' });
+    } catch (err) {
+      setToast({ kind: 'error', message: err.message || 'Blog writing failed.' });
+    } finally {
       setAiLoading((p) => ({ ...p, content: false }));
-    }, 1500);
+    }
   };
 
   const fillSeoFields = async () => {
+    if (!form.title.trim()) {
+      setToast({ kind: 'error', message: 'Enter a title first.' });
+      return;
+    }
     setAiLoading((p) => ({ ...p, seo: true }));
-    setTimeout(() => {
-      const title = form.title.trim() || 'Untitled';
-      const kw = form.focus_keyword.trim() || 'topic';
+    try {
+      const result = await aiInvoke('fill_seo_fields', {
+        title: form.title,
+        short_description: form.short_description,
+        content: form.content || form.ai_full_content,
+        category: form.category,
+        focus_keyword: form.focus_keyword,
+      });
+      let parsed = {};
+      try {
+        parsed = JSON.parse(result.content || '{}');
+      } catch (_) {
+        parsed = {};
+      }
       setForm((current) => ({
         ...current,
-        meta_title: `${title} | Jyoti Yadav`,
-        meta_description: `Read about ${kw} on Jyoti Yadav's portfolio. Practical tips on ${title.toLowerCase()}.`,
-        ai_seo_fields: { focus_keyword: kw, suggested_title: `${title} | Jyoti Yadav` },
+        meta_title: parsed.meta_title || current.meta_title,
+        meta_description: parsed.meta_description || current.meta_description,
+        canonical_url: parsed.canonical_url || current.canonical_url,
+        focus_keyword: parsed.focus_keyword || current.focus_keyword,
+        tags: parsed.tags ? parsed.tags.filter((t) => t) : current.tags,
+        ai_seo_fields: parsed,
       }));
+      setToast({ kind: 'success', message: 'SEO fields filled. Review and adjust.' });
+    } catch (err) {
+      setToast({ kind: 'error', message: err.message || 'SEO fill failed.' });
+    } finally {
       setAiLoading((p) => ({ ...p, seo: false }));
-    }, 1000);
+    }
   };
 
   const generateTitleOptions = async () => {
+    if (!form.title.trim()) {
+      setToast({ kind: 'error', message: 'Enter a title first.' });
+      return;
+    }
     setAiLoading((p) => ({ ...p, titles: true }));
-    setTimeout(() => {
-      const base = form.title.trim() || 'My Blog Post';
-      const opts = [
-        `${base}: A Practical Guide`,
-        `${base} — Everything You Need to Know`,
-        `How I Approach ${base}`,
-      ];
-      setTitleOptions(opts);
+    try {
+      const result = await aiInvoke('generate_titles', {
+        title: form.title,
+        category: form.category,
+        focus_keyword: form.focus_keyword,
+      });
+      let opts = [];
+      try {
+        opts = JSON.parse(result.content || '[]');
+        if (!Array.isArray(opts)) opts = [];
+      } catch (_) {
+        opts = [result.content].filter(Boolean);
+      }
+      setTitleOptions(opts.slice(0, 3));
+      setToast({ kind: 'success', message: 'Pick a title you like.' });
+    } catch (err) {
+      setToast({ kind: 'error', message: err.message || 'Title generation failed.' });
+    } finally {
       setAiLoading((p) => ({ ...p, titles: false }));
-    }, 800);
+    }
+  };
+
+  const checkMyBlog = async () => {
+    if (!form.content && !form.ai_full_content) {
+      setToast({ kind: 'error', message: 'Add content first.' });
+      return;
+    }
+    setAiLoading((p) => ({ ...p, content: true }));
+    try {
+      const result = await aiInvoke('check_blog', {
+        title: form.title,
+        content: form.content || form.ai_full_content,
+        focus_keyword: form.focus_keyword,
+      });
+      let parsed = {};
+      try {
+        parsed = JSON.parse(result.content || '{}');
+      } catch (_) {
+        parsed = {};
+      }
+      const facts = (parsed.fact_check_items || []).map((f) => ({
+        text: f.text || '',
+        checked: false,
+      }));
+      setForm((current) => ({
+        ...current,
+        facts_to_check: facts.length > 0 ? facts : current.facts_to_check,
+      }));
+      if (parsed.seo_issues && parsed.seo_issues.length > 0) {
+        setToast({
+          kind: 'error',
+          message: `SEO issues found: ${parsed.seo_issues.slice(0, 3).join(', ')}`,
+        });
+      } else {
+        setToast({ kind: 'success', message: 'Blog check complete. Review fact items below.' });
+      }
+    } catch (err) {
+      setToast({ kind: 'error', message: err.message || 'Blog check failed.' });
+    } finally {
+      setAiLoading((p) => ({ ...p, content: false }));
+    }
   };
 
   const pickTitle = (title) => {
@@ -868,6 +953,15 @@ export default function BlogManager() {
             >
               <RefreshCw size={14} className={aiLoading.seo ? 'animate-spin' : ''} />
               {aiLoading.seo ? 'Filling...' : 'Fill SEO Fields'}
+            </button>
+            <button
+              type="button"
+              onClick={checkMyBlog}
+              disabled={aiLoading.content || (!form.content && !form.ai_full_content)}
+              className="rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50 flex items-center gap-2"
+            >
+              <RefreshCw size={14} className={aiLoading.content ? 'animate-spin' : ''} />
+              {aiLoading.content ? 'Checking...' : 'Check My Blog'}
             </button>
             <button
               type="button"
