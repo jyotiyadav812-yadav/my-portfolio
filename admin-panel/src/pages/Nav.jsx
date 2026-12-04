@@ -11,12 +11,18 @@ function normalize(value) {
 }
 
 function cleanItems(items) {
-  return items.map((item) => {
+  const seen = new Set();
+  const cleaned = [];
+  for (const item of items) {
     const label = String(item.label ?? '').trim();
     let url = String(item.url ?? '').trim() || '#';
     if (/^#?\/?blog\/?$/i.test(url) || (/^blog$/i.test(label) && url === '#')) url = '#/blog';
-    return { ...item, label, url, visible: item.visible !== false };
-  });
+    const key = url.toLowerCase();
+    if (!label || seen.has(key)) continue;
+    seen.add(key);
+    cleaned.push({ ...item, label, url, visible: item.visible !== false });
+  }
+  return cleaned;
 }
 
 export default function Nav() {
