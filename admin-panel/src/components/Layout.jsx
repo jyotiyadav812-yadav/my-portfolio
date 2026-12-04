@@ -57,7 +57,7 @@ const groups = [
 ];
 
 const allItems = groups.flatMap((group) => group.items);
-const siteUrl = import.meta.env.VITE_SITE_URL || '/portfolio/index.html';
+const siteUrl = 'https://my-portfolio-portfolio-psi.vercel.app';
 
 export default function Layout() {
   const { user, logout } = useAuth();
