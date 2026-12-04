@@ -37,7 +37,6 @@ const groups = [
       { to: '/skills', label: 'Skills', Icon: List },
       { to: '/tools', label: 'AI Tools', Icon: Briefcase },
       { to: '/projects', label: 'Projects', Icon: Briefcase },
-      { to: '/blog', label: 'Blog', Icon: List },
       { to: '/blog', label: 'Blog Manager', Icon: Newspaper },
       { to: '/education', label: 'Education', Icon: GraduationCap },
       { to: '/faq', label: 'FAQ', Icon: MessageCircle },
@@ -147,6 +146,14 @@ export default function Layout() {
           >
             View portfolio <ExternalLink size={12} />
           </a>
+          <a
+            href={`${siteUrl}#/blog`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#B69CFF]/30 px-3 py-2 text-xs font-medium text-[#8B5CF6] transition-all hover:bg-[#F3EDFF] hover:text-[#67DDF5]"
+          >
+            View blog <ExternalLink size={12} />
+          </a>
           <div className="flex items-center gap-2.5 px-2">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#8B5CF6] to-[#67DDF5] text-[10px] font-bold text-white shadow-md">
               {user?.email?.slice(0, 2).toUpperCase() || 'AD'}
@@ -254,6 +261,14 @@ export default function Layout() {
               className="hidden sm:inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#B69CFF]/30 px-2.5 py-1.5 text-xs font-medium text-[#8B5CF6] transition-all hover:bg-[#F3EDFF] hover:text-[#67DDF5]"
             >
               View portfolio <ExternalLink size={12} />
+            </a>
+            <a
+              href={`${siteUrl}#/blog`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#B69CFF]/30 px-2.5 py-1.5 text-xs font-medium text-[#8B5CF6] transition-all hover:bg-[#F3EDFF] hover:text-[#67DDF5]"
+            >
+              View blog <ExternalLink size={12} />
             </a>
             <span className="hidden sm:inline text-[10px] text-[#25243A]/40">{user?.email}</span>
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#8B5CF6] to-[#67DDF5] text-[10px] font-bold text-white shadow-md">

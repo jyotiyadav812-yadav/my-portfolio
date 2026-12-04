@@ -85,7 +85,6 @@ function App() {
               <Route path="education" element={<Education />} />
               <Route path="faq" element={<Faq />} />
               <Route path="projects" element={<Projects />} />
-              <Route path="blog" element={<Blog />} />
               <Route path="blog" element={<BlogManager />} />
               <Route path="seo" element={<Seo />} />
               <Route path="messages" element={<Messages />} />
