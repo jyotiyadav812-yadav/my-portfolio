@@ -230,31 +230,36 @@ const D={
   ["AI Student Career Agent","A concept for an AI agent that helps students explore career paths.","#B69CFF,#FFD6EA","🧭"],
   ["CSC Centre Website","A website for a Common Service Centre, built with a modern React stack.","#67DDF5,#B69CFF","🌐"]]
 };
-const [blogs, setBlogs] = S([]);
-const [blogsLoading, setBlogsLoading] = S(true);
-
-async function fetchBlogs() {
-  try {
-    const url = window.PORTFOLIO_SUPABASE_URL || 'https://ytifshsbiqtntgjshqpm.supabase.co';
-    const key = window.PORTFOLIO_SUPABASE_KEY || 'sb_publishable_G9RXhsTAqSDPOIs0Sbbe3g_THoGdzJc';
-    const response = await fetch(`${url}/rest/v1/blogs?select=*&status=eq.published&order=published_at.desc`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    });
-    if (response.ok) {
-      const data = await response.json();
-      const filtered = (data || []).filter(b => b.hide_from_google !== true);
-      setBlogs(filtered);
-    } else {
-      setBlogs((window.PORTFOLIO_FALLBACK_BLOGS || []).filter(b => b.hide_from_google !== true));
-    }
-  } catch (err) {
-    setBlogs((window.PORTFOLIO_FALLBACK_BLOGS || []).filter(b => b.hide_from_google !== true));
-  } finally {
-    setBlogsLoading(false);
-  }
+function useBlogs(){
+  const [blogs, setBlogs] = S([]);
+  const [blogsLoading, setBlogsLoading] = S(true);
+  E(()=>{
+    let active = true;
+    (async()=>{
+      try {
+        const url = window.PORTFOLIO_SUPABASE_URL || 'https://ytifshsbiqtntgjshqpm.supabase.co';
+        const key = window.PORTFOLIO_SUPABASE_KEY || 'sb_publishable_G9RXhsTAqSDPOIs0Sbbe3g_THoGdzJc';
+        const response = await fetch(`${url}/rest/v1/blogs?select=*&status=eq.published&order=published_at.desc`, {
+          headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+          cache: 'no-store',
+        });
+        if (!active) return;
+        if (response.ok) {
+          const data = await response.json();
+          if (active) setBlogs((data || []).filter(b => b.hide_from_google !== true));
+        } else {
+          setBlogs((window.PORTFOLIO_FALLBACK_BLOGS || []).filter(b => b.hide_from_google !== true));
+        }
+      } catch (err) {
+        if (active) setBlogs((window.PORTFOLIO_FALLBACK_BLOGS || []).filter(b => b.hide_from_google !== true));
+      } finally {
+        if (active) setBlogsLoading(false);
+      }
+    })();
+    return ()=>{ active = false };
+  },[]);
+  return { blogs, blogsLoading };
 }
-
-fetchBlogs();
 const SKILLS=[["HTML","Semantic, accessible markup","</>"],["CSS","Layouts, styling & polish","✦"],["JavaScript","Interactive basics","JS"],["Frontend Web Development","Building responsive UIs","◧"],["AI Tools & Prompt Engineering","Getting the best out of AI","AI"],["Video Editing","Stories told in motion","▶"],["Graphic Designing","Eye-catching visuals","◐"],["Digital Marketing","Reaching the right audience","◎"],["SEO","Helping sites get found","⌕"],["Content Creation","Ideas turned into content","✎"],["Website Designing","Clean, modern layouts","◈"],["Social Media Management","Building a presence online","@"],["Creative Problem-Solving","Fresh ideas for real challenges","✧"]];
 
 /* ====== LOGOS (simplified brand marks; swap for official SVGs if desired) ====== */
@@ -319,13 +324,13 @@ function Loader(){const[g,setG]=S(false);E(()=>{const t=setTimeout(()=>setG(true
 function Glow(){const r=Rf(null);E(()=>{const m=ev=>{if(r.current)r.current.style.transform=`translate(${ev.clientX-210}px,${ev.clientY-210}px)`};addEventListener("mousemove",m,{passive:true});return()=>removeEventListener("mousemove",m)},[]);return e("div",{id:"glow",ref:r,"aria-hidden":true})}
 function Nav(){
  const [open,setOpen]=S(false),[scrolled,setScrolled]=S(false),[active,setActive]=S("#home");
- const base=D.navItems||[{label:"Home",url:"#home"},{label:"About",url:"#about"},{label:"Skills",url:"#skills"},{label:"AI Tools",url:"#aitools"},{label:"Projects",url:"#projects"},{label:"Blog",url:"#blog"},{label:"Education",url:"#education"},{label:"Contact",url:"#contact"},{label:"FAQ",url:"#faq"}];
- const items=base.some(n=>n.url==="#/blog")?base:(()=>{const next=[...base],at=next.findIndex(n=>n.url==="#contact");next.splice(at<0?next.length:at,0,{label:"Blog",url:"#/blog"});return next})();
+ const base=D.navItems||[{label:"Home",url:"#home"},{label:"About",url:"#about"},{label:"Skills",url:"#skills"},{label:"AI Tools",url:"#aitools"},{label:"Projects",url:"#projects"},{label:"Blog",url:"#/blog"},{label:"Education",url:"#education"},{label:"Contact",url:"#contact"},{label:"FAQ",url:"#faq"}];
+ const items=base;
  E(()=>{const ids=items.map(n=>(n.url||"").replace("#","")).filter(id=>id&&!id.startsWith("/"));
   const onScroll=()=>{setScrolled(scrollY>12);if(location.hash.startsWith("#/blog")){setActive("#/blog");return}let cur=ids[0]||"home";for(const id of ids){const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<=140)cur=id}setActive("#"+cur)};
   const onHash=()=>{if(location.hash)setActive(location.hash.startsWith("#/blog")?"#/blog":location.hash)};
   onScroll();addEventListener("scroll",onScroll,{passive:true});addEventListener("hashchange",onHash);
-  return()=>{removeEventListener("scroll",onScroll);removeEventListener("hashchange",onHash)}},[]);
+  return()=>{removeEventListener("scroll",onScroll);removeEventListener("hashchange",onHash)}},[D.navItems]);
  const link=(n,cls,key)=>e("a",{key:key||n.label,href:n.url,onClick:()=>setOpen(false),"data-active":active===n.url,className:cls+(active===n.url?" font-semibold text-[#8B5CF6]":"")},n.label);
  const initials=(D.siteName||"Jyoti Yadav").split(" ").map(w=>w[0]||"").join("").slice(0,2);
  return e("nav",{className:"fixed top-0 inset-x-0 z-50 px-3 sm:px-5",style:{paddingTop:"calc(env(safe-area-inset-top,0px) + 10px)"}},
@@ -555,7 +560,7 @@ function BlogCard({post,i}){
   e("div",{className:"h-48 overflow-hidden"},e(BlogCover,{post,className:"w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"})),
   e("div",{className:"p-6 flex flex-col flex-1"},e(BlogMeta,{post}),e("h3",{className:"mt-3 text-xl font-bold leading-snug group-hover:text-[#8B5CF6] transition-colors"},post.title),e("p",{className:"mt-2 text-sm text-[#25243A]/65 leading-relaxed flex-1"},post.short_description),
    e("div",{className:"mt-4 flex items-center justify-between"},e("span",{className:"text-xs font-bold text-[#25243A]/90"},post.author_name||"Jyoti Yadav"),e("span",{className:"text-xs text-[#25243A]/60"},readingTimeText(post.content, post.reading_time))),e("span",{className:"mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#8B5CF6]"},e("span",null,"Read article"),e("span",{className:"transition-transform duration-300 group-hover:translate-x-1"},"→")))))}
-function BlogPage({slug}){
+function BlogPage({slug,blogs,blogsLoading}){
   const posts=(blogs||[]).filter(p=>!p.status||p.status==="published");
   const post=slug?posts.find(p=>String(p.slug)===String(slug)):null;
   E(()=>{window.scrollTo(0,0)},[slug]);
@@ -659,12 +664,12 @@ function BlogPage({slug}){
     e("div",{className:"mt-5"},e(BlogMeta,{post})),
     e("h1",{className:"mt-4 text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight pb-1"},post.title),
     post.short_description?e("p",{className:"mt-4 text-base sm:text-lg text-[#25243A]/70 leading-relaxed"},post.short_description):null,
-    e("div",{className:"mt-6 flex items-center gap-4 text-sm text-[#25243A]/80"},e("span",{className:"flex items-center gap-2"},e("span",{className:"w-6 h-6 rounded-full bg-[#8B5CF6] grid place-items-center text-[11px] font-bold text-white shadow-sm"},post.author_name?post.author_name.slice(0,2):"JY"),e("span",{className:"font-bold text-[#25243A] text-sm"},post.author_name||"Jyoti Yadav")),e("span",{className:"w-px h-4 bg-[#B69CFF]/30"}),e("span",{className:"text-[#25243A]/60"},blogDate(post.published_at)),post.updated_at&&post.updated_at!==post.published_at?e("span",{className:"flex items-center gap-1"},e("span",{className:"text-[10px] text-[#25243A]/50"},"Updated"),e("span",{className:"text-[#25243A]/60"},blogDate(post.updated_at))):null,e("span",{className:"flex items-center gap-1"},e("span",{className:"text-[10px] text-[#25243A]/50"},readingTimeText(post.content, post.reading_time))))),
+    e("div",{className:"mt-6 flex items-center gap-4 text-sm text-[#25243A]/80"},e("span",{className:"flex items-center gap-2"},e("span",{className:"w-6 h-6 rounded-full bg-[#8B5CF6] grid place-items-center text-[11px] font-bold text-white shadow-sm"},post.author_name?post.author_name.slice(0,2):"JY"),e("span",{className:"font-bold text-[#25243A] text-sm"},post.author_name||"Jyoti Yadav")),e("span",{className:"w-px h-4 bg-[#B69CFF]/30"}),e("span",{className:"text-[#25243A]/60"},blogDate(post.published_at)),post.updated_at&&post.updated_at!==post.published_at?e("span",{className:"flex items-center gap-1"},e("span",{className:"text-[10px] text-[#25243A]/50"},"Updated"),e("span",{className:"text-[#25243A]/60"},blogDate(post.updated_at))):null,e("span",{className:"flex items-center gap-1"},e("span",{className:"text-[10px] text-[#25243A]/50"},readingTimeText(post.content, post.reading_time)))),
     e("div",{className:"mt-8 rounded-[2rem] p-1.5 bg-gradient-to-br from-[#B69CFF] via-[#67DDF5] to-[#FFD6EA] shadow-2xl shadow-purple-300/40"},e("div",{className:"overflow-hidden rounded-[1.7rem]"},e(BlogCover,{post,className:"w-full aspect-[16/9] object-cover"}))),
     e("div",{className:"mt-8 glass gb rounded-[2rem] p-6 sm:p-10",style:{fontFamily:'"'+String(post.font_family||"Plus Jakarta Sans").replace(/["']/g,"")+'", "Plus Jakarta Sans", system-ui, sans-serif',fontSize:/^\d+(\.\d+)?(px|rem|em|%)$/.test(String(post.font_size||""))?post.font_size:undefined,color:/^#[0-9a-f]{3,8}$/i.test(String(post.text_color||""))?post.text_color:undefined}},
      e("div",{className:"leading-[1.9]"},e(BlogBody,{post}))),
-    (Array.isArray(post.faqs)&&post.faqs.length?e("div",{className:"mt-10 rounded-2xl border border-[#B69CFF]/30 bg-[#F8F7FF]/30 p-6 sm:p-8"},e("h3",{className:"text-2xl font-bold grad mb-4"},"Frequently Asked Questions"),e("div",{className:"space-y-3"},post.faqs.map((faq,i)=>e("div",{key:i,className:"rounded-xl border border-[#B69CFF]/20 bg-white/60 p-4"},e("div",{className:"flex items-center gap-2 mb-2"},e("span",{className:"text-xl"},faq.icon||"❓"),e("h4",{className:"font-semibold text-[#25243A]"},faq.question)),e("p",{className:"text-[#25243A]/70 text-sm leading-relaxed"},faq.answer))))):null,
-    (Array.isArray(post.internal_links)&&post.internal_links.length?e("div",{className:"mt-10 rounded-2xl border border-[#B69CFF]/30 bg-[#F8F7FF]/30 p-6 sm:p-8"},e("h3",{className:"text-2xl font-bold grad mb-4"},"Related Posts"),e("div",{className:"grid sm:grid-cols-2 gap-4"},post.internal_links.map((link,i)=>e("a",{key:i,href:link.url||("#/blog/"+encodeURIComponent(link.slug||link.id||"")),className:"glass rounded-xl p-4 hover:bg-[#F3EDFF] transition"},e("h4",{className:"font-semibold text-[#8B5CF6] mb-1"},link.title||"Related post"),e("p",{className:"text-xs text-[#25243A]/60"},link.description||""))))):null,
+    (Array.isArray(post.faqs)&&post.faqs.length?e("div",{className:"mt-10 rounded-2xl border border-[#B69CFF]/30 bg-[#F8F7FF]/30 p-6 sm:p-8"},e("h3",{className:"text-2xl font-bold grad mb-4"},"Frequently Asked Questions"),e("div",{className:"space-y-3"},post.faqs.map((faq,i)=>e("div",{key:i,className:"rounded-xl border border-[#B69CFF]/20 bg-white/60 p-4"},e("div",{className:"flex items-center gap-2 mb-2"},e("span",{className:"text-xl"},faq.icon||"❓"),e("h4",{className:"font-semibold text-[#25243A]"},faq.question)),e("p",{className:"text-[#25243A]/70 text-sm leading-relaxed"},faq.answer))))):null),
+    (Array.isArray(post.internal_links)&&post.internal_links.length?e("div",{className:"mt-10 rounded-2xl border border-[#B69CFF]/30 bg-[#F8F7FF]/30 p-6 sm:p-8"},e("h3",{className:"text-2xl font-bold grad mb-4"},"Related Posts"),e("div",{className:"grid sm:grid-cols-2 gap-4"},post.internal_links.map((link,i)=>e("a",{key:i,href:link.url||("#/blog/"+encodeURIComponent(link.slug||link.id||"")),className:"glass rounded-xl p-4 hover:bg-[#F3EDFF] transition"},e("h4",{className:"font-semibold text-[#8B5CF6] mb-1"},link.title||"Related post"),e("p",{className:"text-xs text-[#25243A]/60"},link.description||""))))):null),
     e("div",{className:"mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-[#B69CFF]/30 pt-6"},e("a",{href:"#/blog",className:"text-sm font-semibold text-[#8B5CF6]"},"← Back to all posts"),e("a",{href:"#contact",className:"rounded-full px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5] shadow-md shadow-purple-300/50"},"Let's connect"))));
   return e("main",{className:"relative min-h-screen pt-28 sm:pt-32 pb-20 px-5 overflow-hidden"},
    e("div",{"aria-hidden":true,className:"absolute -top-24 -right-24 w-[26rem] h-[26rem] rounded-full blur-3xl",style:{background:"rgba(182,156,255,.3)"}}),
@@ -673,7 +678,7 @@ function BlogPage({slug}){
     e("div",{className:"text-center max-w-2xl mx-auto"},e("p",{className:"text-xs tracking-[.3em] uppercase text-[#8B5CF6] font-semibold mb-3"},"Blog"),e("h1",{className:"text-4xl sm:text-5xl lg:text-6xl font-bold grad pb-1"},"Ideas & learnings"),e("p",{className:"mt-4 text-[#25243A]/65 leading-relaxed"},"Notes on digital marketing, web development, AI tools, design and the creative process — written while learning in public.")),
     posts.length?e("div",{className:"mt-14 grid md:grid-cols-2 lg:grid-cols-3 gap-6"},posts.map((p,i)=>e(BlogCard,{key:p.id||p.slug,post:p,i}))):e("div",{className:"mt-14 glass rounded-3xl p-12 text-center max-w-xl mx-auto"},e("p",{className:"text-4xl"},"✍️"),e("h2",{className:"mt-3 text-2xl font-bold"},"No posts published yet"),e("p",{className:"mt-2 text-sm text-[#25243A]/60"},"New articles will appear here as soon as they are published from the admin panel."))))}
 function useHashRoute(){const [hash,setHash]=S(location.hash||"#home");E(()=>{const onHash=()=>setHash(location.hash||"#home");addEventListener("hashchange",onHash);return()=>removeEventListener("hashchange",onHash)},[]);return hash}
-function App(){const rm=useRM(),hash=useHashRoute(),m=/^#\/blog(?:\/(.*))?$/.exec(hash);let blogSlug=null;
+function App(){const rm=useRM(),hash=useHashRoute(),{blogs,blogsLoading}=useBlogs(),m=/^#\/blog(?:\/(.*))?$/.exec(hash);let blogSlug=null;
  if(m&&m[1]){try{blogSlug=decodeURIComponent(m[1])}catch(e){blogSlug=m[1]}}
  E(()=>{if(rm||!window.gsap||!window.ScrollTrigger)return;gsap.registerPlugin(ScrollTrigger);
   gsap.utils.toArray("[data-speed]").forEach(el=>gsap.to(el,{y:()=>-parseFloat(el.dataset.speed)*90,ease:"none",scrollTrigger:{trigger:"#home",start:"top top",end:"bottom top",scrub:true}}));
@@ -681,7 +686,7 @@ function App(){const rm=useRM(),hash=useHashRoute(),m=/^#\/blog(?:\/(.*))?$/.exe
   gsap.utils.toArray("[data-par]").forEach(el=>{const k=parseFloat(el.dataset.par)*70;gsap.fromTo(el,{y:-k},{y:k,ease:"none",scrollTrigger:{trigger:el.closest("section"),start:"top bottom",end:"bottom top",scrub:true}})});
  },[rm]);
  E(()=>{if(hash.startsWith("#/"))return;const id=hash.replace(/^#/,"");if(!id||id==="home")return;const t=setTimeout(()=>{const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},60);return()=>clearTimeout(t)},[hash]);
- return e(React.Fragment,null,e("div",{id:"bar",className:"fixed top-0 left-0 right-0 h-[3px] z-[60] origin-left bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5]",style:{transform:"scaleX(0)"}}),e(Bg),e(Loader),e(Glow),e(Nav),m?e(BlogPage,{slug:blogSlug}):e("main",null,e(Hero),e(About),e(Skills),e(Tools),e(Projects),e(Edu),e(Contact),e(FAQ)),e(Footer))}
+ return e(React.Fragment,null,e("div",{id:"bar",className:"fixed top-0 left-0 right-0 h-[3px] z-[60] origin-left bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5]",style:{transform:"scaleX(0)"}}),e(Bg),e(Loader),e(Glow),e(Nav),m?e(BlogPage,{slug:blogSlug,blogs,blogsLoading}):e("main",null,e(Hero),e(About),e(Skills),e(Tools),e(Projects),e(Edu),e(Contact),e(FAQ)),e(Footer))}
 window.__root=ReactDOM.createRoot(document.getElementById("root"));
 window.__root.render(e(App));
 window.__renderCMS=()=>window.__root.render(e(App));

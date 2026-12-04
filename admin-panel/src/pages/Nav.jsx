@@ -10,6 +10,15 @@ function normalize(value) {
   return { ...DEFAULTS, items: Array.isArray(value.items) ? value.items : [] };
 }
 
+function cleanItems(items) {
+  return items.map((item) => {
+    const label = String(item.label ?? '').trim();
+    let url = String(item.url ?? '').trim() || '#';
+    if (/^#?\/?blog\/?$/i.test(url) || (/^blog$/i.test(label) && url === '#')) url = '#/blog';
+    return { ...item, label, url, visible: item.visible !== false };
+  });
+}
+
 export default function Nav() {
   const { form, setForm, loading, saving, error, toast, setToast, save } = useSiteContent(KEY, DEFAULTS, normalize);
 
@@ -42,7 +51,9 @@ export default function Nav() {
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          await save();
+          const value = { ...form, items: cleanItems(form.items) };
+          setForm(value);
+          await save(value);
         }}
         className="space-y-8"
       >

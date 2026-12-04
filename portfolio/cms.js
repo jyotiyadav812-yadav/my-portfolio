@@ -22,8 +22,24 @@
     target.splice(0, target.length, ...next);
   }
 
+  function normalizeNavItems(items) {
+    const seen = new Set();
+    const result = [];
+    items.forEach((item) => {
+      if (item.visible === false) return;
+      const label = String(item.label || '').trim();
+      let link = String(item.url || '#').trim() || '#';
+      if (/^#?\/?blog\/?$/i.test(link) || (/^blog$/i.test(label) && link === '#')) link = '#/blog';
+      const key = link.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      result.push({ label, url: link });
+    });
+    return result;
+  }
+
   async function readTable(table, query) {
-    const response = await fetch(`${url}/rest/v1/${table}?${query}`, { headers });
+    const response = await fetch(`${url}/rest/v1/${table}?${query}`, { headers, cache: 'no-store' });
     if (!response.ok) throw new Error(`${table}: ${response.status}`);
     return response.json();
   }
@@ -78,8 +94,8 @@
     const nav = content.nav || {};
     const blogs = content.blogs || {};
 
-    if (Array.isArray(nav.items) && nav.items.length) {
-      D.navItems = nav.items.filter((item) => item.visible !== false).map((item) => ({ label: item.label || '', url: item.url || '#' }));
+    if (Array.isArray(nav.items)) {
+      D.navItems = normalizeNavItems(nav.items);
     }
 
     D.siteName = site.name || profile.name || D.siteName;
