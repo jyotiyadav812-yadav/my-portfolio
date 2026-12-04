@@ -410,7 +410,16 @@ export default function BlogManager() {
     const { data, error } = await supabase.functions.invoke('ai-blog-agent', {
       body: { action, ...payload },
     });
-    if (error) throw new Error(error.message || 'AI function error');
+    if (error) {
+      let message = error.message || 'AI function error';
+      try {
+        const body = await error.context?.json();
+        if (body?.error) message = body.error;
+      } catch (_) {
+        // Keep the default error message.
+      }
+      throw new Error(message);
+    }
     return data;
   };
 

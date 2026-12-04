@@ -1,33 +1,47 @@
-import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-
-const supabaseUrl = Deno.env.get('VITE_SUPABASE_URL') ?? '';
-const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
-const aiApiKey = Deno.env.get('AI_API_KEY') ?? '';
-const aiApiUrl = Deno.env.get('AI_API_URL') ?? 'https://api.openai.com/v1/chat/completions';
-const aiModel = Deno.env.get('AI_MODEL') ?? 'gpt-4o-mini';
-
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
-  }
+const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+const aiApiKey = Deno.env.get('AI_API_KEY') ?? '';
+const aiApiUrl = Deno.env.get('AI_API_URL') ?? 'https://api.groq.com/openai/v1/chat/completions';
+const aiModel = Deno.env.get('AI_MODEL') ?? 'llama-3.3-70b-versatile';
 
-  try {
-    const { action, title, content, outline, focus_keyword, short_description, category, language } = await req.json();
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+  });
 
-    if (!aiApiKey) {
-      return new Response(JSON.stringify({ error: 'AI_API_KEY not configured on server.' }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
+const stripFence = (value: string) =>
+  String(value)
+    .replace(/^\s*```(?:json|html|markdown)?\s*/i, '')
+    .replace(/\s*```\s*$/, '')
+    .trim();
 
-    const systemPrompt = `You are an expert blog editor and SEO specialist for Jyoti Yadav's portfolio (web developer, AI tools enthusiast, digital creator).
+async function isAdmin(req: Request) {
+  const authorization = req.headers.get('Authorization') ?? '';
+  const apikey = req.headers.get('apikey') ?? supabaseAnonKey;
+  if (!authorization || !apikey) return false;
+
+  const response = await fetch(`${supabaseUrl}/rest/v1/rpc/is_admin`, {
+    method: 'POST',
+    headers: {
+      apikey,
+      Authorization: authorization,
+      'Content-Type': 'application/json',
+    },
+    body: '{}',
+  });
+
+  if (!response.ok) return false;
+  return (await response.json()) === true;
+}
+
+const SYSTEM_PROMPT = `You are an expert blog editor and SEO specialist for Jyoti Yadav's portfolio (web developer, AI tools enthusiast, digital creator).
 
 12 AI RULES:
 1. Output is ALWAYS a draft — never mark anything as published.
@@ -41,20 +55,26 @@ serve(async (req) => {
 9. Meta title ≤ 60 characters. Meta description 140-160 characters.
 10. Always include a clear introduction, main body with subheadings, and conclusion.
 11. Add a FAQ section with 3-5 common questions and concise answers.
-12. Never generate fake statistics, quotes, or claims. If unsure, say so.`
+12. Never generate fake statistics, quotes, or claims. If unsure, say so.`;
 
-    let userPrompt = '';
-    let responseFormat = 'text';
+const buildPrompt = (
+  action: string,
+  input: Record<string, string | undefined>
+): { prompt: string; json: boolean } | null => {
+  const { title, content, outline, focus_keyword, short_description, category, language } = input;
 
-    switch (action) {
-      case 'generate_outline':
-        userPrompt = `Create a detailed blog outline for: "${title}".
+  switch (action) {
+    case 'generate_outline':
+      return {
+        prompt: `Create a detailed blog outline for: "${title}".
 Category: ${category || 'General'}. Language: ${language || 'English'}.
 Focus keyword: ${focus_keyword || 'none'}.
-Return markdown with H2 headings and 3-4 bullet points under each. Include an FAQ section at the end.`;
-        break;
-      case 'write_full_blog':
-        userPrompt = `Write a complete blog post based on this outline:
+Return markdown with H2 headings and 3-4 bullet points under each. Include an FAQ section at the end.`,
+        json: false,
+      };
+    case 'write_full_blog':
+      return {
+        prompt: `Write a complete blog post based on this outline:
 
 ${outline}
 
@@ -62,11 +82,12 @@ Title: ${title}
 Category: ${category || 'General'}. Language: ${language || 'English'}.
 Focus keyword: ${focus_keyword || 'none'}.
 
-Write in HTML format with <h2>, <h3>, <p>, <ul>, <ol>, <strong>, <em>, <code> tags. Include an FAQ section at the end. Target 800-1200 words.`;
-        responseFormat = 'text';
-        break;
-      case 'fill_seo_fields':
-        userPrompt = `Generate SEO fields for this blog post:
+Write in HTML format with <h2>, <h3>, <p>, <ul>, <ol>, <strong>, <em>, <code> tags. Include an FAQ section at the end. Target 800-1200 words.`,
+        json: false,
+      };
+    case 'fill_seo_fields':
+      return {
+        prompt: `Generate SEO fields for this blog post:
 
 Title: ${title}
 Short description: ${short_description || 'none'}
@@ -80,17 +101,19 @@ Return JSON only:
   "canonical_url": "...",
   "focus_keyword": "...",
   "tags": ["tag1", "tag2", "tag3"]
-}`;
-        responseFormat = 'json';
-        break;
-      case 'generate_titles':
-        userPrompt = `Generate 3 catchy, SEO-friendly title options for a blog post about: "${title}".
+}`,
+        json: true,
+      };
+    case 'generate_titles':
+      return {
+        prompt: `Generate 3 catchy, SEO-friendly title options for a blog post about: "${title}".
 Category: ${category || 'General'}. Focus keyword: ${focus_keyword || 'none'}.
-Each title ≤ 60 characters. Return as a JSON array of strings only.`;
-        responseFormat = 'json';
-        break;
-      case 'check_blog':
-        userPrompt = `Review this blog post for accuracy, SEO, and readability:
+Each title ≤ 60 characters. Return as a JSON array of strings only.`,
+        json: true,
+      };
+    case 'check_blog':
+      return {
+        prompt: `Review this blog post for accuracy, SEO, and readability:
 
 Title: ${title}
 Content: ${content || 'none'}
@@ -102,52 +125,91 @@ Return JSON with:
   "seo_issues": [...],
   "readability_score": 1-10,
   "suggestions": [...]
-}`;
-        responseFormat = 'json';
-        break;
-      default:
-        return new Response(JSON.stringify({ error: 'Unknown action.' }), {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
+}`,
+        json: true,
+      };
+    default:
+      return null;
+  }
+};
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
+  }
+
+  if (req.method !== 'POST') {
+    return json({ error: 'Method not allowed.' }, 405);
+  }
+
+  try {
+    if (!aiApiKey) {
+      return json({ error: 'AI_API_KEY is not configured on the server.' }, 500);
     }
 
-    const response = await fetch(aiApiUrl, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${aiApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: aiModel,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-        temperature: 0.7,
-        ...(responseFormat === 'json' ? { response_format: { type: 'json_object' } } : {}),
-      }),
-    });
+    if (!supabaseUrl || !supabaseAnonKey) {
+      return json({ error: 'Supabase auth is not configured on the server.' }, 500);
+    }
+
+    if (!(await isAdmin(req))) {
+      return json({ error: 'Admin access required.' }, 403);
+    }
+
+    const input = await req.json();
+    const action = String(input.action ?? '');
+    const built = buildPrompt(action, input);
+
+    if (!built) {
+      return json({ error: 'Unknown action.' }, 400);
+    }
+
+    if ((input.content ?? '').length > 40000 || (input.outline ?? '').length > 20000) {
+      return json({ error: 'Input is too long.' }, 413);
+    }
+
+    const requestBody: Record<string, unknown> = {
+      model: aiModel,
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: built.prompt },
+      ],
+      temperature: 0.7,
+      max_tokens: 3000,
+      ...(built.json ? { response_format: { type: 'json_object' } } : {}),
+    };
+
+    const callAi = () =>
+      fetch(aiApiUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${aiApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+    let response = await callAi();
+
+    if (!response.ok && built.json) {
+      const errorText = await response.text();
+      if (/response_format|json|unsupported|invalid/i.test(errorText)) {
+        delete requestBody.response_format;
+        response = await callAi();
+      } else {
+        return json({ error: `AI API error (${response.status}): ${errorText.slice(0, 500)}` }, 502);
+      }
+    }
 
     if (!response.ok) {
       const errorText = await response.text();
-      return new Response(JSON.stringify({ error: `AI API error: ${errorText}` }), {
-        status: response.status,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+      return json({ error: `AI API error (${response.status}): ${errorText.slice(0, 500)}` }, 502);
     }
 
     const data = await response.json();
-    const aiContent = data.choices?.[0]?.message?.content ?? '';
+    const content = stripFence(data.choices?.[0]?.message?.content ?? '');
 
-    return new Response(JSON.stringify({ content: aiContent, format: responseFormat }), {
-      status: 200,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return json({ content, format: built.json ? 'json' : 'text' });
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return json({ error: err instanceof Error ? err.message : 'AI request failed.' }, 500);
   }
 });
