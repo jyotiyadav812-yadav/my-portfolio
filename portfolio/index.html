@@ -237,17 +237,18 @@ async function fetchBlogs() {
   try {
     const url = window.PORTFOLIO_SUPABASE_URL || 'https://ytifshsbiqtntgjshqpm.supabase.co';
     const key = window.PORTFOLIO_SUPABASE_KEY || 'sb_publishable_G9RXhsTAqSDPOIs0Sbbe3g_THoGdzJc';
-    const response = await fetch(`${url}/rest/v1/blogs?select=*&status=eq.published&hide_from_google=eq.false&order=published_at.desc`, {
+    const response = await fetch(`${url}/rest/v1/blogs?select=*&status=eq.published&order=published_at.desc`, {
       headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     });
     if (response.ok) {
       const data = await response.json();
-      setBlogs(data || []);
+      const filtered = (data || []).filter(b => b.hide_from_google !== true);
+      setBlogs(filtered);
     } else {
-      setBlogs(window.PORTFOLIO_FALLBACK_BLOGS || []);
+      setBlogs((window.PORTFOLIO_FALLBACK_BLOGS || []).filter(b => b.hide_from_google !== true));
     }
   } catch (err) {
-    setBlogs(window.PORTFOLIO_FALLBACK_BLOGS || []);
+    setBlogs((window.PORTFOLIO_FALLBACK_BLOGS || []).filter(b => b.hide_from_google !== true));
   } finally {
     setBlogsLoading(false);
   }
@@ -553,7 +554,7 @@ function BlogCard({post,i}){
   return e(R,{d:(i%3)*.08,y:34},e("a",{href,className:"glass gb card rounded-3xl overflow-hidden h-full flex flex-col group"},
   e("div",{className:"h-48 overflow-hidden"},e(BlogCover,{post,className:"w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"})),
   e("div",{className:"p-6 flex flex-col flex-1"},e(BlogMeta,{post}),e("h3",{className:"mt-3 text-xl font-bold leading-snug group-hover:text-[#8B5CF6] transition-colors"},post.title),e("p",{className:"mt-2 text-sm text-[#25243A]/65 leading-relaxed flex-1"},post.short_description),
-   e("div",{className:"mt-4 flex items-center justify-between"},e("span",{className:"text-xs font-semibold text-[#25243A]/80"},post.author_name||"Jyoti Yadav"),e("span",{className:"text-xs text-[#25243A]/60"},readingTimeText(post.content, post.reading_time))),e("span",{className:"mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#8B5CF6]"},e("span",null,"Read article"),e("span",{className:"transition-transform duration-300 group-hover:translate-x-1"},"→")))))}
+   e("div",{className:"mt-4 flex items-center justify-between"},e("span",{className:"text-xs font-bold text-[#25243A]/90"},post.author_name||"Jyoti Yadav"),e("span",{className:"text-xs text-[#25243A]/60"},readingTimeText(post.content, post.reading_time))),e("span",{className:"mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#8B5CF6]"},e("span",null,"Read article"),e("span",{className:"transition-transform duration-300 group-hover:translate-x-1"},"→")))))}
 function BlogPage({slug}){
   const posts=(blogs||[]).filter(p=>!p.status||p.status==="published");
   const post=slug?posts.find(p=>String(p.slug)===String(slug)):null;
@@ -658,7 +659,7 @@ function BlogPage({slug}){
     e("div",{className:"mt-5"},e(BlogMeta,{post})),
     e("h1",{className:"mt-4 text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight pb-1"},post.title),
     post.short_description?e("p",{className:"mt-4 text-base sm:text-lg text-[#25243A]/70 leading-relaxed"},post.short_description):null,
-    e("div",{className:"mt-6 flex items-center gap-4 text-sm text-[#25243A]/80"},e("span",{className:"flex items-center gap-2"},e("span",{className:"w-5 h-5 rounded-full bg-[#8B5CF6]/20 grid place-items-center text-[10px] text-[#8B5CF6]"},post.author_name?post.author_name.slice(0,2):"JY"),e("span",{className:"font-semibold text-[#25243A]"},post.author_name||"Jyoti Yadav")),e("span",{className:"w-px h-4 bg-[#B69CFF]/30"}),e("span",{className:"text-[#25243A]/60"},blogDate(post.published_at)),post.updated_at&&post.updated_at!==post.published_at?e("span",{className:"flex items-center gap-1"},e("span",{className:"text-[10px] text-[#25243A]/50"},"Updated"),e("span",{className:"text-[#25243A]/60"},blogDate(post.updated_at))):null,e("span",{className:"flex items-center gap-1"},e("span",{className:"text-[10px] text-[#25243A]/50"},readingTimeText(post.content, post.reading_time))))),
+    e("div",{className:"mt-6 flex items-center gap-4 text-sm text-[#25243A]/80"},e("span",{className:"flex items-center gap-2"},e("span",{className:"w-6 h-6 rounded-full bg-[#8B5CF6] grid place-items-center text-[11px] font-bold text-white shadow-sm"},post.author_name?post.author_name.slice(0,2):"JY"),e("span",{className:"font-bold text-[#25243A] text-sm"},post.author_name||"Jyoti Yadav")),e("span",{className:"w-px h-4 bg-[#B69CFF]/30"}),e("span",{className:"text-[#25243A]/60"},blogDate(post.published_at)),post.updated_at&&post.updated_at!==post.published_at?e("span",{className:"flex items-center gap-1"},e("span",{className:"text-[10px] text-[#25243A]/50"},"Updated"),e("span",{className:"text-[#25243A]/60"},blogDate(post.updated_at))):null,e("span",{className:"flex items-center gap-1"},e("span",{className:"text-[10px] text-[#25243A]/50"},readingTimeText(post.content, post.reading_time))))),
     e("div",{className:"mt-8 rounded-[2rem] p-1.5 bg-gradient-to-br from-[#B69CFF] via-[#67DDF5] to-[#FFD6EA] shadow-2xl shadow-purple-300/40"},e("div",{className:"overflow-hidden rounded-[1.7rem]"},e(BlogCover,{post,className:"w-full aspect-[16/9] object-cover"}))),
     e("div",{className:"mt-8 glass gb rounded-[2rem] p-6 sm:p-10",style:{fontFamily:'"'+String(post.font_family||"Plus Jakarta Sans").replace(/["']/g,"")+'", "Plus Jakarta Sans", system-ui, sans-serif',fontSize:/^\d+(\.\d+)?(px|rem|em|%)$/.test(String(post.font_size||""))?post.font_size:undefined,color:/^#[0-9a-f]{3,8}$/i.test(String(post.text_color||""))?post.text_color:undefined}},
      e("div",{className:"leading-[1.9]"},e(BlogBody,{post}))),
