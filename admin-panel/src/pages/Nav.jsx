@@ -7,7 +7,7 @@ const KEY = 'nav';
 const DEFAULTS = { items: [] };
 
 function normalize(value) {
-  return { ...DEFAULTS, items: Array.isArray(value.items) ? value.items : [] };
+  return { ...DEFAULTS, items: Array.isArray(value.items) ? cleanItems(value.items) : [] };
 }
 
 function cleanItems(items) {
