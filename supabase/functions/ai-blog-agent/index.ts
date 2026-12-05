@@ -10,6 +10,14 @@ const aiApiKey = Deno.env.get('AI_API_KEY') ?? '';
 const aiApiUrl = Deno.env.get('AI_API_URL') ?? 'https://api.groq.com/openai/v1/chat/completions';
 const aiModel = Deno.env.get('AI_MODEL') ?? 'openai/gpt-oss-120b';
 
+const MAX_TOKENS_BY_ACTION: Record<string, number> = {
+  generate_outline: 1500,
+  write_full_blog: 4500,
+  fill_seo_fields: 1500,
+  generate_titles: 500,
+  check_blog: 2000,
+};
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -23,6 +31,8 @@ const stripFence = (value: string) =>
     .trim();
 
 const safe = (value: unknown) => (value == null ? '' : String(value));
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function isAdmin(req: Request) {
   const authorization = req.headers.get('Authorization') ?? '';
@@ -221,6 +231,8 @@ Deno.serve(async (req) => {
       return json({ error: 'Input is too long.' }, 413);
     }
 
+    const maxTokens = MAX_TOKENS_BY_ACTION[action] ?? 1500;
+
     const requestBody: Record<string, unknown> = {
       model: aiModel,
       messages: [
@@ -228,7 +240,7 @@ Deno.serve(async (req) => {
         { role: 'user', content: built.prompt },
       ],
       temperature: 0.7,
-      max_tokens: 8000,
+      max_tokens: maxTokens,
       ...(built.json ? { response_format: { type: 'json_object' } } : {}),
     };
 
@@ -244,17 +256,37 @@ Deno.serve(async (req) => {
 
     let response = await callAi();
 
+    if (response.status === 429) {
+      const retryAfter = response.headers.get('retry-after');
+      const waitMs = retryAfter ? parseInt(retryAfter, 10) * 1000 : 60000;
+      await sleep(waitMs);
+      response = await callAi();
+    }
+
     if (!response.ok && built.json) {
       const errorText = await response.text();
       if (/response_format|json|unsupported|invalid/i.test(errorText)) {
         delete requestBody.response_format;
         response = await callAi();
+
+        if (response.status === 429) {
+          const retryAfter2 = response.headers.get('retry-after');
+          const waitMs2 = retryAfter2 ? parseInt(retryAfter2, 10) * 1000 : 60000;
+          await sleep(waitMs2);
+          response = await callAi();
+        }
       } else {
         return json({ error: `AI API error (${response.status}): ${errorText.slice(0, 500)}` }, 502);
       }
     }
 
     if (!response.ok) {
+      if (response.status === 429) {
+        return json(
+          { error: 'AI abhi busy hai, 1 minute baad try karein.' },
+          502
+        );
+      }
       const errorText = await response.text();
       return json({ error: `AI API error (${response.status}): ${errorText.slice(0, 500)}` }, 502);
     }

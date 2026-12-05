@@ -745,6 +745,7 @@ export default function BlogManager() {
   const allPass = score.every((c) => c.pass);
   const factsFullyChecked = allFactsChecked(form.facts_to_check);
   const factsUncheckedCount = form.facts_to_check.filter((f) => !f.checked).length;
+  const anyAiLoading = aiLoading.outline || aiLoading.content || aiLoading.seo || aiLoading.titles;
 
   if (loading) return <p className="text-sm text-[#25243A]/50">Loading blog posts...</p>;
 
@@ -1120,7 +1121,7 @@ export default function BlogManager() {
             <button
               type="button"
               onClick={generateOutline}
-              disabled={aiLoading.outline || !form.title.trim() || !form.focus_keyword.trim()}
+              disabled={aiLoading.outline || anyAiLoading || !form.title.trim() || !form.focus_keyword.trim()}
               className="rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50 flex items-center gap-2"
             >
               <RefreshCw size={14} className={aiLoading.outline ? 'animate-spin' : ''} />
@@ -1129,7 +1130,7 @@ export default function BlogManager() {
             <button
               type="button"
               onClick={writeFullBlog}
-              disabled={aiLoading.content || !form.ai_outline || !form.focus_keyword.trim()}
+              disabled={aiLoading.content || anyAiLoading || !form.ai_outline || !form.focus_keyword.trim()}
               className="rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50 flex items-center gap-2"
             >
               <FileText size={14} className={aiLoading.content ? 'animate-spin' : ''} />
@@ -1138,7 +1139,7 @@ export default function BlogManager() {
             <button
               type="button"
               onClick={fillSeoFields}
-              disabled={aiLoading.seo || !form.title.trim() || !form.focus_keyword.trim()}
+              disabled={aiLoading.seo || anyAiLoading || !form.title.trim() || !form.focus_keyword.trim()}
               className="rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50 flex items-center gap-2"
             >
               <RefreshCw size={14} className={aiLoading.seo ? 'animate-spin' : ''} />
@@ -1147,7 +1148,7 @@ export default function BlogManager() {
             <button
               type="button"
               onClick={checkMyBlog}
-              disabled={aiLoading.content || (!form.content && !form.ai_full_content) || !form.focus_keyword.trim()}
+              disabled={aiLoading.content || anyAiLoading || (!form.content && !form.ai_full_content) || !form.focus_keyword.trim()}
               className="rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50 flex items-center gap-2"
             >
               <RefreshCw size={14} className={aiLoading.content ? 'animate-spin' : ''} />
