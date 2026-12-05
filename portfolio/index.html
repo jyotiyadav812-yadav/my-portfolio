@@ -327,8 +327,8 @@ function Nav(){
  const base=D.navItems||[{label:"Home",url:"#home"},{label:"About",url:"#about"},{label:"Skills",url:"#skills"},{label:"AI Tools",url:"#aitools"},{label:"Projects",url:"#projects"},{label:"Blog",url:"/blog"},{label:"Education",url:"#education"},{label:"Contact",url:"#contact"},{label:"FAQ",url:"#faq"}];
  const items=base;
  E(()=>{const ids=items.map(n=>(n.url||"").replace("#","")).filter(id=>id&&!id.startsWith("/"));
-  const onScroll=()=>{setScrolled(scrollY>12);if(location.hash.startsWith("#/blog")){setActive("#/blog");return}let cur=ids[0]||"home";for(const id of ids){const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<=140)cur=id}setActive("#"+cur)};
-  const onHash=()=>{if(location.hash)setActive(location.hash.startsWith("#/blog")?"#/blog":location.hash)};
+  const onScroll=()=>{setScrolled(scrollY>12);if(location.hash.startsWith("#/blog")||location.pathname.startsWith("/blog")){setActive("/blog");return}let cur=ids[0]||"home";for(const id of ids){const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<=140)cur=id}setActive("#"+cur)};
+  const onHash=()=>{if(location.hash)setActive(location.hash.startsWith("#/blog")?"/blog":location.hash)};
   onScroll();addEventListener("scroll",onScroll,{passive:true});addEventListener("hashchange",onHash);
   return()=>{removeEventListener("scroll",onScroll);removeEventListener("hashchange",onHash)}},[D.navItems]);
  const link=(n,cls,key)=>e("a",{key:key||n.label,href:n.url,onClick:()=>setOpen(false),"data-active":active===n.url,className:cls+(active===n.url?" font-semibold text-[#8B5CF6]":"")},n.label);

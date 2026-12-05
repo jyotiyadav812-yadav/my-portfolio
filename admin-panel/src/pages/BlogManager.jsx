@@ -4,6 +4,7 @@ import {
   useState,
 } from 'react';
 import {
+  AlertCircle,
   Calendar,
   Check,
   CheckCircle2,
@@ -194,20 +195,20 @@ const seoScore = (form, allSlugs = []) => {
   const faqCount = Array.isArray(form.faqs) ? form.faqs.length : 0;
 
   return [
-    { id: 'focus_keyword_placement', label: 'Focus keyword in title, slug, first lines, H2 & meta description', pass: kw && kwInTitle && kwInSlug && kwInFirstLines && kwInH2 && kwInMeta },
-    { id: 'meta_title', label: 'Meta Title ≤ 60 characters', pass: !!form.meta_title && form.meta_title.length <= 60 },
-    { id: 'meta_description', label: 'Meta Description 140–160 characters', pass: !!form.meta_description && form.meta_description.length >= 140 && form.meta_description.length <= 160 },
-    { id: 'slug', label: 'Slug: short, lowercase, hyphens only, unique', pass: slugOk && slugUnique },
-    { id: 'content_length', label: 'Content 800+ words', pass: wordCount(content) >= 800 },
-    { id: 'headings', label: 'Only one H1; headings in H2 → H3 order', pass: h1s.length === 1 && headingOrderOk },
-    { id: 'images', label: 'Cover image + all images have alt text', pass: !!form.image_url && imagesWithoutAlt.length === 0 },
-    { id: 'internal_links', label: '2–3 internal links', pass: internalLinks.length >= 2 && internalLinks.length <= 3 },
-    { id: 'faqs', label: '3–5 FAQs', pass: faqCount >= 3 && faqCount <= 5 },
-    { id: 'experience_notes', label: 'Experience notes filled (3+)', pass: notesCount >= 3 },
-    { id: 'facts_checked', label: 'All "Facts to Check" items checked', pass: allFactsChecked(form.facts_to_check) },
-    { id: 'canonical', label: 'Canonical URL set', pass: !!form.canonical_url && /^https?:\/\//.test(form.canonical_url) },
-    { id: 'image_source', label: 'Image source: mine or free site (Unsplash/Pexels/Pixabay)', pass: ['mine', 'unsplash', 'pexels', 'pixabay'].includes(form.image_source) },
-    { id: 'facts_checked_box', label: '"Facts Checked" box ticked', pass: form.facts_checked_box === true },
+    { id: 'focus_keyword_placement', label: 'Focus keyword in title, slug, first lines, H2 & meta description', fix: 'Add focus keyword to title, slug, first 2-3 lines, one H2, and meta description', pass: kw && kwInTitle && kwInSlug && kwInFirstLines && kwInH2 && kwInMeta },
+    { id: 'meta_title', label: 'Meta Title ≤ 60 characters', fix: 'Keep meta title under 60 characters', pass: !!form.meta_title && form.meta_title.length <= 60 },
+    { id: 'meta_description', label: 'Meta Description 140–160 characters', fix: 'Write meta description between 140-160 characters', pass: !!form.meta_description && form.meta_description.length >= 140 && form.meta_description.length <= 160 },
+    { id: 'slug', label: 'Slug: short, lowercase, hyphens only, unique', fix: 'Use lowercase slug with hyphens only, make it unique', pass: slugOk && slugUnique },
+    { id: 'content_length', label: 'Content 800+ words', fix: `Add ${Math.max(0, 800 - wordCount(content))} more words`, pass: wordCount(content) >= 800 },
+    { id: 'headings', label: 'Only one H1; headings in H2 → H3 order', fix: 'Use exactly one H1 and keep heading order H2→H3', pass: h1s.length === 1 && headingOrderOk },
+    { id: 'images', label: 'Cover image + all images have alt text', fix: 'Add cover image and alt text to all images', pass: !!form.image_url && imagesWithoutAlt.length === 0 },
+    { id: 'internal_links', label: '2–3 internal links', fix: `Add ${Math.max(0, 2 - internalLinks.length)} more internal links`, pass: internalLinks.length >= 2 && internalLinks.length <= 3 },
+    { id: 'faqs', label: '3–5 FAQs', fix: `Add ${Math.max(0, 3 - faqCount)} more FAQs`, pass: faqCount >= 3 && faqCount <= 5 },
+    { id: 'experience_notes', label: 'Experience notes filled (3+)', fix: `Add ${Math.max(0, 3 - notesCount)} more experience notes`, pass: notesCount >= 3 },
+    { id: 'facts_checked', label: 'All "Facts to Check" items checked', fix: 'Check every fact in the Facts to Check panel', pass: allFactsChecked(form.facts_to_check) },
+    { id: 'canonical', label: 'Canonical URL set', fix: 'Canonical URL auto-fills from slug', pass: !!form.canonical_url && /^https?:\/\//.test(form.canonical_url) },
+    { id: 'image_source', label: 'Image source: mine or free site (Unsplash/Pexels/Pixabay)', fix: 'Select image source (your own or free stock site)', pass: ['mine', 'unsplash', 'pexels', 'pixabay'].includes(form.image_source) },
+    { id: 'facts_checked_box', label: '"Facts Checked" box ticked', fix: 'Tick the "Facts Checked" confirmation box', pass: form.facts_checked_box === true },
   ];
 };
 
@@ -222,6 +223,7 @@ export default function BlogManager() {
   const [toast, setToast] = useState(null);
   const [aiLoading, setAiLoading] = useState({ outline: false, content: false, seo: false, titles: false });
   const [titleOptions, setTitleOptions] = useState([]);
+  const [checkResults, setCheckResults] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -239,10 +241,23 @@ export default function BlogManager() {
     load();
   }, []);
 
+  useEffect(() => {
+    const wc = wordCount(form.content || '');
+    const rt = wc > 0 ? `${Math.ceil(wc / 200)} min read` : '';
+    if (rt && form.reading_time !== rt) {
+      setForm((current) => ({ ...current, reading_time: rt }));
+    }
+  }, [form.content]);
+
   const update = (field, value) => {
     if (field === 'slug') {
       setSlugLocked(true);
-      setForm((current) => ({ ...current, slug: value }));
+      const slug = value.trim();
+      setForm((current) => ({
+        ...current,
+        slug,
+        canonical_url: slug ? `${siteUrl}/blog/${slug}` : '',
+      }));
       return;
     }
     if (field === 'title') {
@@ -368,7 +383,11 @@ export default function BlogManager() {
   };
 
   const startEdit = (post) => {
-    setForm(postToForm(post));
+    const formData = postToForm(post);
+    if (!formData.canonical_url && formData.slug) {
+      formData.canonical_url = `${siteUrl}/blog/${formData.slug}`;
+    }
+    setForm(formData);
     setSlugLocked(true);
     setError('');
     setTitleOptions([]);
@@ -389,7 +408,13 @@ export default function BlogManager() {
       setToast({ kind: 'error', message: 'Slug is required.' });
       return;
     }
-    if (form.status === 'published' && !allFactsChecked(form.facts_to_check)) {
+
+    const wc = wordCount(form.content || '');
+    const readingTime = wc > 0 ? `${Math.ceil(wc / 200)} min read` : '';
+    const now = today();
+    const isPublish = form.status === 'published';
+
+    if (isPublish && !allFactsChecked(form.facts_to_check)) {
       setToast({ kind: 'error', message: 'Check all facts in "Facts to Check" before publishing.' });
       return;
     }
@@ -408,14 +433,15 @@ export default function BlogManager() {
       category: form.category.trim(),
       tags: form.tags.filter((t) => t.trim()).map((t) => t.toLowerCase().trim()),
       status: form.status,
-      published_at: form.published_at || today(),
+      published_at: form.published_at || now,
+      updated_at: form.id && isPublish ? now : form.updated_at || now,
       focus_keyword: form.focus_keyword.trim(),
       meta_title: form.meta_title.trim(),
       meta_description: form.meta_description.trim(),
-      canonical_url: form.canonical_url.trim() || null,
+      canonical_url: form.canonical_url.trim() || `${siteUrl}/blog/${slug}`,
       hide_from_google: form.hide_from_google,
       author_name: form.author_name.trim() || EMPTY.author_name,
-      reading_time: form.reading_time.trim(),
+      reading_time: form.reading_time.trim() || readingTime,
       language: form.language || 'English',
       experience_notes: form.experience_notes.filter((n) => n.trim()),
       target_reader: form.target_reader.trim(),
@@ -507,6 +533,10 @@ export default function BlogManager() {
   };
 
   const generateOutline = async () => {
+    if (!form.focus_keyword.trim()) {
+      setToast({ kind: 'error', message: 'Pehle focus keyword bharo.' });
+      return;
+    }
     if (!form.title.trim()) {
       setToast({ kind: 'error', message: 'Enter a title first.' });
       return;
@@ -534,6 +564,10 @@ export default function BlogManager() {
   };
 
   const writeFullBlog = async () => {
+    if (!form.focus_keyword.trim()) {
+      setToast({ kind: 'error', message: 'Pehle focus keyword bharo.' });
+      return;
+    }
     if (!form.ai_outline) {
       setToast({ kind: 'error', message: 'Generate and approve an outline first.' });
       return;
@@ -570,6 +604,10 @@ export default function BlogManager() {
   };
 
   const fillSeoFields = async () => {
+    if (!form.focus_keyword.trim()) {
+      setToast({ kind: 'error', message: 'Pehle focus keyword bharo.' });
+      return;
+    }
     if (!form.title.trim()) {
       setToast({ kind: 'error', message: 'Enter a title first.' });
       return;
@@ -642,6 +680,10 @@ export default function BlogManager() {
   };
 
   const checkMyBlog = async () => {
+    if (!form.focus_keyword.trim()) {
+      setToast({ kind: 'error', message: 'Pehle focus keyword bharo.' });
+      return;
+    }
     if (!form.content && !form.ai_full_content) {
       setToast({ kind: 'error', message: 'Add content first.' });
       return;
@@ -669,14 +711,12 @@ export default function BlogManager() {
         ...current,
         facts_to_check: facts.length > 0 ? facts : current.facts_to_check,
       }));
-      if (parsed.seo_issues && parsed.seo_issues.length > 0) {
-        setToast({
-          kind: 'error',
-          message: `SEO issues found: ${parsed.seo_issues.slice(0, 3).join(', ')}`,
-        });
-      } else {
-        setToast({ kind: 'success', message: 'Blog check complete. Review fact items below.' });
-      }
+      setCheckResults({
+        seo_issues: Array.isArray(parsed.seo_issues) ? parsed.seo_issues : [],
+        suggestions: Array.isArray(parsed.suggestions) ? parsed.suggestions : [],
+        readability_score: parsed.readability_score || 0,
+      });
+      setToast({ kind: 'success', message: 'Check poora hua. Neeche result dekho.' });
     } catch (err) {
       setToast({ kind: 'error', message: err.message || 'Blog check failed.' });
     } finally {
@@ -704,6 +744,7 @@ export default function BlogManager() {
   const score = seoScore(form, allSlugs);
   const allPass = score.every((c) => c.pass);
   const factsFullyChecked = allFactsChecked(form.facts_to_check);
+  const factsUncheckedCount = form.facts_to_check.filter((f) => !f.checked).length;
 
   if (loading) return <p className="text-sm text-[#25243A]/50">Loading blog posts...</p>;
 
@@ -820,7 +861,7 @@ export default function BlogManager() {
                 Generate
               </button>
             </div>
-            <p className="mt-1.5 text-xs text-[#25243A]/45">Public URL: #/blog/{form.slug || 'your-slug'}</p>
+            <p className="mt-1.5 text-xs text-[#25243A]/45">Public URL: /blog/{form.slug || 'your-slug'}</p>
           </label>
         </div>
 
@@ -1043,12 +1084,18 @@ export default function BlogManager() {
               placeholder="Short excerpt shown in search results (max 200 chars)"
               maxLength="200"
             />
-            <Field
-              label="Canonical URL"
-              value={form.canonical_url}
-              onChange={(value) => update('canonical_url', value)}
-              placeholder="https://my-portfolio-portfolio-psi.vercel.app/#/blog/slug"
-            />
+            <div className="block">
+              <label className="block">
+                <span className="block text-sm font-medium text-[#25243A]/60 mb-2">Canonical URL</span>
+                <input
+                  value={form.canonical_url || (form.slug ? `${siteUrl}/blog/${form.slug}` : '')}
+                  readOnly
+                  placeholder={form.slug ? '' : 'Slug daalne ke baad ban jayega'}
+                  className="w-full px-4 py-3 border border-[#B69CFF]/40 rounded-2xl bg-[#F8F7FF]/50 text-[#25243A]/70 outline-none"
+                />
+                <p className="mt-1 text-xs text-[#25243A]/45">Auto-generated: site/blog/slug. Slug badalte hi update hoga.</p>
+              </label>
+            </div>
             <div className="flex items-end gap-2">
               <label className="text-sm font-medium text-[#25243A]/60">Hide from Google</label>
               <button
@@ -1073,7 +1120,7 @@ export default function BlogManager() {
             <button
               type="button"
               onClick={generateOutline}
-              disabled={aiLoading.outline || !form.title.trim()}
+              disabled={aiLoading.outline || !form.title.trim() || !form.focus_keyword.trim()}
               className="rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50 flex items-center gap-2"
             >
               <RefreshCw size={14} className={aiLoading.outline ? 'animate-spin' : ''} />
@@ -1082,7 +1129,7 @@ export default function BlogManager() {
             <button
               type="button"
               onClick={writeFullBlog}
-              disabled={aiLoading.content || !form.ai_outline}
+              disabled={aiLoading.content || !form.ai_outline || !form.focus_keyword.trim()}
               className="rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50 flex items-center gap-2"
             >
               <FileText size={14} className={aiLoading.content ? 'animate-spin' : ''} />
@@ -1091,7 +1138,7 @@ export default function BlogManager() {
             <button
               type="button"
               onClick={fillSeoFields}
-              disabled={aiLoading.seo || !form.title.trim()}
+              disabled={aiLoading.seo || !form.title.trim() || !form.focus_keyword.trim()}
               className="rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50 flex items-center gap-2"
             >
               <RefreshCw size={14} className={aiLoading.seo ? 'animate-spin' : ''} />
@@ -1100,7 +1147,7 @@ export default function BlogManager() {
             <button
               type="button"
               onClick={checkMyBlog}
-              disabled={aiLoading.content || (!form.content && !form.ai_full_content)}
+              disabled={aiLoading.content || (!form.content && !form.ai_full_content) || !form.focus_keyword.trim()}
               className="rounded-xl border border-[#B69CFF]/40 px-3 py-2 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50 flex items-center gap-2"
             >
               <RefreshCw size={14} className={aiLoading.content ? 'animate-spin' : ''} />
@@ -1137,6 +1184,47 @@ export default function BlogManager() {
             AI output is saved as Draft only. Never auto-published. All fields editable.
           </p>
         </div>
+
+        {/* Check My Blog Results */}
+        {checkResults && (
+          <div className="relative z-10 rounded-2xl border border-[#B69CFF]/30 bg-white/60 p-5 space-y-4">
+            <div className="flex items-center gap-2">
+              <HelpCircle size={16} className="text-[#8B5CF6]" />
+              <h4 className="text-sm font-bold text-[#25243A]">Check My Blog Result</h4>
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-[#25243A]/70">Readability Score</span>
+                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${checkResults.readability_score >= 7 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                  {checkResults.readability_score} / 10
+                </span>
+              </div>
+              {checkResults.seo_issues.length > 0 && (
+                <div>
+                  <p className="text-xs font-bold text-[#25243A] mb-1">SEO Issues:</p>
+                  <ul className="list-disc list-inside text-xs text-[#25243A]/70 space-y-1">
+                    {checkResults.seo_issues.map((issue, i) => (
+                      <li key={i}>{issue}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {checkResults.suggestions.length > 0 && (
+                <div>
+                  <p className="text-xs font-bold text-[#25243A] mb-1">Suggestions:</p>
+                  <ul className="list-disc list-inside text-xs text-[#25243A]/70 space-y-1">
+                    {checkResults.suggestions.map((suggestion, i) => (
+                      <li key={i}>{suggestion}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {checkResults.seo_issues.length === 0 && checkResults.suggestions.length === 0 && (
+                <p className="text-xs text-[#25243A]/50">No SEO issues found.</p>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Facts to Check panel */}
         <div className="relative z-10 rounded-2xl border border-[#B69CFF]/30 bg-white/60 p-5 space-y-4">
@@ -1223,11 +1311,16 @@ export default function BlogManager() {
           </div>
           <div className="space-y-2">
             {score.map((check) => (
-              <div key={check.id} className="flex items-center justify-between">
-                <span className="text-sm text-[#25243A]/70">{check.label}</span>
-                <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${check.pass ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                  {check.pass ? '✓ Pass' : '✗ Fix'}
-                </span>
+              <div key={check.id} className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-[#25243A]/70">{check.label}</span>
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${check.pass ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                    {check.pass ? '✓ Pass' : '✗ Fix'}
+                  </span>
+                </div>
+                {!check.pass && (
+                  <p className="text-xs text-red-600">{check.fix}</p>
+                )}
               </div>
             ))}
           </div>
@@ -1339,12 +1432,23 @@ export default function BlogManager() {
 
         {/* Focus keyword + target reader */}
         <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Field
-            label="Focus keyword"
-            value={form.focus_keyword}
-            onChange={(value) => update('focus_keyword', value)}
-            placeholder="e.g. AI tools for developers"
-          />
+          <div className="block">
+            <label className="block">
+              <span className="block text-sm font-medium text-[#25243A]/60 mb-2 flex items-center gap-2">
+                Focus keyword
+                <span className="text-[#8B5CF6]">*</span>
+              </span>
+              <input
+                value={form.focus_keyword}
+                onChange={(event) => update('focus_keyword', event.target.value)}
+                placeholder="e.g. AI tools for developers"
+                className={`w-full px-4 py-3 border rounded-2xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6] focus:ring-2 focus:ring-[#8B5CF6]/25 transition-all ${!form.focus_keyword.trim() ? 'border-red-500 ring-2 ring-red-500/20' : 'border-[#B69CFF]/40'}`}
+              />
+              {!form.focus_keyword.trim() && (
+                <p className="mt-1 text-xs text-red-600">Pehle focus keyword bharo.</p>
+              )}
+            </label>
+          </div>
           <Field
             label="Target reader"
             value={form.target_reader}
@@ -1498,6 +1602,7 @@ export default function BlogManager() {
             disabled={
               saving ||
               !allPass ||
+              !form.facts_checked_box ||
               (form.status === 'published' &&
                 (!factsFullyChecked || form.facts_to_check.length === 0))
             }
@@ -1505,9 +1610,24 @@ export default function BlogManager() {
           >
             <Save size={18} /> {saving ? 'Saving...' : form.id ? 'Update blog post' : 'Add blog post'}
           </button>
+          {!allPass && (
+            <span className="text-xs text-red-600 flex items-center gap-1">
+              <X size={12} /> {score.filter((c) => !c.pass).length} check baaki hain
+            </span>
+          )}
+          {form.facts_to_check.length > 0 && factsUncheckedCount > 0 && (
+            <span className="text-xs text-amber-700 flex items-center gap-1">
+              <AlertCircle size={12} /> {factsUncheckedCount} facts unchecked
+            </span>
+          )}
+          {!form.facts_checked_box && form.facts_to_check.length > 0 && (
+            <span className="text-xs text-amber-700 flex items-center gap-1">
+              <AlertCircle size={12} /> "Facts Checked" box tick karein
+            </span>
+          )}
           {form.id && (
             <a
-              href={`${siteUrl}#/blog/${form.slug}`}
+              href={`${siteUrl}/blog/${form.slug}`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-2xl border border-[#B69CFF]/40 px-4 py-3 text-sm font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition"
@@ -1550,7 +1670,7 @@ export default function BlogManager() {
                     <span className="text-[11px] text-[#25243A]/45">{formatDate(post.published_at)}</span>
                   </div>
                   <p className="mt-1.5 truncate text-sm font-bold text-[#25243A]">{post.title}</p>
-                  <p className="truncate text-xs text-[#25243A]/55">#/blog/{post.slug}</p>
+                  <p className="truncate text-xs text-[#25243A]/55">/blog/{post.slug}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
@@ -1563,7 +1683,7 @@ export default function BlogManager() {
                     {post.status === 'published' ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                   <a
-                    href={`${siteUrl}#/blog/${post.slug}`}
+                    href={`${siteUrl}/blog/${post.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Open public post"
