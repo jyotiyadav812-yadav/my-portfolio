@@ -92,6 +92,9 @@ const EMPTY = {
   ai_seo_fields: {},
   custom_fields: [],
   sort_order: 0,
+  faqs: [],
+  image_source: '',
+  facts_checked_box: false,
 };
 
 const siteUrl = import.meta.env.VITE_SITE_URL || '/portfolio/index.html';
@@ -123,6 +126,9 @@ const postToForm = (post) => ({
   ai_seo_fields: post.ai_seo_fields ?? {},
   custom_fields: Array.isArray(post.custom_fields) ? post.custom_fields : [],
   sort_order: post.sort_order ?? 0,
+  faqs: Array.isArray(post.faqs) ? post.faqs : [],
+  image_source: post.image_source ?? '',
+  facts_checked_box: post.facts_checked_box ?? false,
 });
 
 const formatDate = (value) => {
@@ -132,23 +138,75 @@ const formatDate = (value) => {
   return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
+const stripHtml = (html) => String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+
+const wordCount = (html) => stripHtml(html).split(/\s+/).filter(Boolean).length;
+
+const firstLines = (html, lines = 3) => {
+  const text = stripHtml(html);
+  return text.split(/\.\s+|\n/).slice(0, lines).join('. ');
+};
+
+const extractHeadings = (html) => {
+  const matches = [];
+  const re = /<h([1-6])[^>]*>(.*?)<\/h\1>/gi;
+  let m;
+  while ((m = re.exec(html))) matches.push({ level: parseInt(m[1]), text: stripHtml(m[2]) });
+  return matches;
+};
+
 const allFactsChecked = (facts) => facts.length > 0 && facts.every((f) => f.checked);
 
-const seoScore = (form) => {
-  const checks = [];
-  if (form.meta_title && form.meta_title.length <= 60) checks.push({ id: 'meta_title', label: 'Meta Title (≤60 chars)', pass: true });
-  else checks.push({ id: 'meta_title', label: 'Meta Title (≤60 chars)', pass: false });
-  if (form.meta_description && form.meta_description.length >= 140 && form.meta_description.length <= 160) checks.push({ id: 'meta_description', label: 'Meta Description (140-160)', pass: true });
-  else checks.push({ id: 'meta_description', label: 'Meta Description (140-160)', pass: false });
-  if (form.focus_keyword) checks.push({ id: 'focus_keyword', label: 'Focus keyword set', pass: true });
-  else checks.push({ id: 'focus_keyword', label: 'Focus keyword set', pass: false });
-  if (form.image_alt_text) checks.push({ id: 'image_alt', label: 'Image alt text', pass: true });
-  else checks.push({ id: 'image_alt', label: 'Image alt text', pass: false });
-  if (form.canonical_url) checks.push({ id: 'canonical', label: 'Canonical URL set', pass: true });
-  else checks.push({ id: 'canonical', label: 'Canonical URL set', pass: false });
-  if (form.content && form.content.length > 300) checks.push({ id: 'content_length', label: 'Content 300+ words', pass: true });
-  else checks.push({ id: 'content_length', label: 'Content 300+ words', pass: false });
-  return checks;
+const seoScore = (form, allSlugs = []) => {
+  const kw = (form.focus_keyword || '').toLowerCase().trim();
+  const content = form.content || '';
+  const headings = extractHeadings(content);
+  const h2s = headings.filter((h) => h.level === 2);
+  const h1s = headings.filter((h) => h.level === 1);
+
+  const internalLinks = (content.match(/<a[^>]+href="([^"]*)"[^>]*>/gi) || []).filter(
+    (tag) => tag.includes('/blog/') || tag.includes('href="/') || tag.includes("href='/'")
+  );
+
+  const imagesWithoutAlt = (content.match(/<img[^>]+>/gi) || []).filter(
+    (tag) => !/alt\s*=/i.test(tag)
+  );
+
+  let headingOrderOk = true;
+  let prevLevel = 0;
+  for (const h of headings) {
+    if (h.level > prevLevel + 1) headingOrderOk = false;
+    prevLevel = h.level;
+  }
+
+  const kwInTitle = kw && (form.title || '').toLowerCase().includes(kw);
+  const kwInSlug = kw && form.slug.toLowerCase().includes(kw);
+  const kwInFirstLines = kw && firstLines(content, 3).toLowerCase().includes(kw);
+  const kwInH2 = kw && h2s.some((h) => h.text.toLowerCase().includes(kw));
+  const kwInMeta = kw && (form.meta_description || '').toLowerCase().includes(kw);
+
+  const slugOk = form.slug && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.slug) && form.slug.length <= 60;
+  const slugUnique = !allSlugs.includes(form.slug);
+
+  const notesCount = form.experience_notes.filter((n) => n.trim()).length;
+  const faqCount = Array.isArray(form.faqs) ? form.faqs.length : 0;
+
+  return [
+    { id: 'focus_keyword_placement', label: 'Focus keyword in title, slug, first lines, H2 & meta description', pass: kw && kwInTitle && kwInSlug && kwInFirstLines && kwInH2 && kwInMeta },
+    { id: 'meta_title', label: 'Meta Title ≤ 60 characters', pass: !!form.meta_title && form.meta_title.length <= 60 },
+    { id: 'meta_description', label: 'Meta Description 140–160 characters', pass: !!form.meta_description && form.meta_description.length >= 140 && form.meta_description.length <= 160 },
+    { id: 'slug', label: 'Slug: short, lowercase, hyphens only, unique', pass: slugOk && slugUnique },
+    { id: 'content_length', label: 'Content 800+ words', pass: wordCount(content) >= 800 },
+    { id: 'headings', label: 'Only one H1; headings in H2 → H3 order', pass: h1s.length === 1 && headingOrderOk },
+    { id: 'images', label: 'Cover image + all images have alt text', pass: !!form.image_url && imagesWithoutAlt.length === 0 },
+    { id: 'internal_links', label: '2–3 internal links', pass: internalLinks.length >= 2 && internalLinks.length <= 3 },
+    { id: 'faqs', label: '3–5 FAQs', pass: faqCount >= 3 && faqCount <= 5 },
+    { id: 'experience_notes', label: 'Experience notes filled (3+)', pass: notesCount >= 3 },
+    { id: 'facts_checked', label: 'All "Facts to Check" items checked', pass: allFactsChecked(form.facts_to_check) },
+    { id: 'canonical', label: 'Canonical URL set', pass: !!form.canonical_url && /^https?:\/\//.test(form.canonical_url) },
+    { id: 'image_source', label: 'Image source: mine or free site (Unsplash/Pexels/Pixabay)', pass: ['mine', 'unsplash', 'pexels', 'pixabay'].includes(form.image_source) },
+    { id: 'facts_checked_box', label: '"Facts Checked" box ticked', pass: form.facts_checked_box === true },
+  ];
 };
 
 export default function BlogManager() {
@@ -252,6 +310,25 @@ export default function BlogManager() {
     setForm((current) => ({ ...current, facts_to_check: current.facts_to_check.filter((_, i) => i !== index) }));
   };
 
+  const addFaq = () => {
+    setForm((current) => ({ ...current, faqs: [...current.faqs, { question: '', answer: '' }] }));
+  };
+
+  const updateFaq = (index, field, value) => {
+    setForm((current) => {
+      const faqs = [...current.faqs];
+      faqs[index] = { ...faqs[index], [field]: value.trim() };
+      return { ...current, faqs };
+    });
+  };
+
+  const removeFaq = (index) => {
+    setForm((current) => ({
+      ...current,
+      faqs: current.faqs.filter((_, i) => i !== index),
+    }));
+  };
+
   const addCustomField = () => {
     setForm((current) => ({
       ...current,
@@ -348,6 +425,9 @@ export default function BlogManager() {
         .map((field) => ({ label: field.label.trim(), value: field.value.trim() }))
         .filter((field) => field.label || field.value),
       sort_order: Number(form.sort_order) || 0,
+      faqs: form.faqs.filter((f) => f.question.trim() && f.answer.trim()),
+      image_source: form.image_source,
+      facts_checked_box: form.facts_checked_box,
     };
 
     setSaving(true);
@@ -597,7 +677,9 @@ export default function BlogManager() {
     [posts]
   );
 
-  const score = seoScore(form);
+  const allSlugs = posts.map((p) => p.slug).filter(Boolean);
+  const score = seoScore(form, allSlugs);
+  const allPass = score.every((c) => c.pass);
   const factsFullyChecked = allFactsChecked(form.facts_to_check);
 
   if (loading) return <p className="text-sm text-[#25243A]/50">Loading blog posts...</p>;
@@ -852,6 +934,28 @@ export default function BlogManager() {
           />
         </div>
 
+        {/* Image source */}
+        <div className="relative z-10 block">
+          <label className="block">
+            <span className="block text-sm font-medium text-[#25243A]/60 mb-2">Image source</span>
+            <div className="flex gap-3">
+              {['mine', 'unsplash', 'pexels', 'pixabay'].map((source) => (
+                <label key={source} className="flex items-center gap-2 cursor-pointer rounded-xl border px-3 py-2 text-xs font-semibold bg-white/60 transition-all">
+                  <input
+                    type="radio"
+                    value={source}
+                    checked={form.image_source === source}
+                    onChange={(event) => update('image_source', event.target.value)}
+                    className="w-4 h-4 text-[#8B5CF6] border-[#8B5CF6] bg-white"
+                  />
+                  {source === 'mine' ? 'My own image' : source.charAt(0).toUpperCase() + source.slice(1)}
+                </label>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-[#25243A]/45">Tick whether the cover image is yours or from a free stock site.</p>
+          </label>
+        </div>
+
         {/* SEO fields */}
         <div className="relative z-10 rounded-2xl border border-[#B69CFF]/30 bg-white/60 p-5 space-y-4">
           <div className="flex items-center gap-2">
@@ -1062,11 +1166,30 @@ export default function BlogManager() {
           )}
         </div>
 
+        {/* Facts Checked box */}
+        <div className="relative z-10 block">
+          <label className="flex items-center gap-2 cursor-pointer rounded-xl border px-4 py-3 bg-white/60 transition-all">
+            <input
+              type="checkbox"
+              checked={form.facts_checked_box}
+              onChange={(event) => update('facts_checked_box', event.target.checked)}
+              className="w-4 h-4 text-[#8B5CF6] border-[#8B5CF6] bg-white"
+            />
+            <span className="text-sm font-semibold text-[#25243A]">"Facts Checked" box — I verify all facts are accurate</span>
+          </label>
+          <p className="mt-1 text-xs text-[#25243A]/45">Tick this only after you have personally verified every fact.</p>
+        </div>
+
         {/* SEO Score checklist */}
         <div className="relative z-10 rounded-2xl border border-[#B69CFF]/30 bg-white/60 p-5 space-y-4">
-          <div className="flex items-center gap-2">
-            <Check size={16} className="text-[#8B5CF6]" />
-            <h4 className="text-sm font-bold text-[#25243A]">SEO Score</h4>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Check size={16} className="text-[#8B5CF6]" />
+              <h4 className="text-sm font-bold text-[#25243A]">SEO Score</h4>
+            </div>
+            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${allPass ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+              {score.filter((c) => c.pass).length}/{score.length} passed
+            </span>
           </div>
           <div className="space-y-2">
             {score.map((check) => (
@@ -1078,6 +1201,11 @@ export default function BlogManager() {
               </div>
             ))}
           </div>
+          {!allPass && (
+            <p className="mt-2 text-xs text-red-600">
+              Publish button stays locked until all 14 SEO checks pass.
+            </p>
+          )}
         </div>
 
         {/* Typography */}
@@ -1238,6 +1366,55 @@ export default function BlogManager() {
           </div>
         </div>
 
+        {/* FAQs */}
+        <div className="relative z-10 block">
+          <div className="flex items-center justify-between mb-2">
+            <label className="block">
+              <span className="block text-sm font-medium text-[#25243A]/60">FAQs (3-5)</span>
+            </label>
+            <button
+              type="button"
+              onClick={addFaq}
+              disabled={form.faqs.length >= 5}
+              className="rounded-xl border border-[#B69CFF]/40 px-3 py-1 text-xs font-semibold text-[#8B5CF6] hover:bg-[#F3EDFF] transition disabled:opacity-50"
+            >
+              <Plus size={12} /> Add
+            </button>
+          </div>
+          <div className="space-y-2">
+            {form.faqs.map((faq, index) => (
+              <div key={index} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input
+                  value={faq.question || ''}
+                  onChange={(event) => updateFaq(index, 'question', event.target.value)}
+                  placeholder="Question..."
+                  className="px-4 py-2.5 border border-[#B69CFF]/40 rounded-xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6]"
+                />
+                <input
+                  value={faq.answer || ''}
+                  onChange={(event) => updateFaq(index, 'answer', event.target.value)}
+                  placeholder="Answer..."
+                  className="px-4 py-2.5 border border-[#B69CFF]/40 rounded-xl bg-white/80 text-[#25243A] outline-none focus:border-[#8B5CF6]"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeFaq(index)}
+                  className="text-[#25243A]/40 hover:text-red-600 p-1"
+                  aria-label="Remove FAQ"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+            {form.faqs.length === 0 && (
+              <p className="text-xs text-[#25243A]/45">Add 3-5 FAQs for better SEO.</p>
+            )}
+            {form.faqs.length > 0 && (form.faqs.length < 3 || form.faqs.length > 5) && (
+              <p className="mt-1 text-xs text-red-600">Keep FAQs between 3 and 5.</p>
+            )}
+          </div>
+        </div>
+
         {/* Custom fields */}
         <div className="relative z-10 rounded-2xl border border-[#B69CFF]/30 bg-white/60 p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1290,8 +1467,9 @@ export default function BlogManager() {
             type="submit"
             disabled={
               saving ||
-              form.status === 'published' &&
-                (!factsFullyChecked || form.facts_to_check.length === 0)
+              !allPass ||
+              (form.status === 'published' &&
+                (!factsFullyChecked || form.facts_to_check.length === 0))
             }
             className="px-6 py-3 bg-gradient-to-r from-[#8B5CF6] to-[#67DDF5] text-white rounded-2xl font-bold shadow-lg shadow-purple-300/50 hover:shadow-[0_0_34px_rgba(139,92,246,.55)] hover:-translate-y-0.5 transition-all disabled:opacity-60 flex items-center gap-2"
           >
