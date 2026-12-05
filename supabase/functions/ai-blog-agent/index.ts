@@ -22,6 +22,8 @@ const stripFence = (value: string) =>
     .replace(/\s*```\s*$/, '')
     .trim();
 
+const safe = (value: unknown) => (value == null ? '' : String(value));
+
 async function isAdmin(req: Request) {
   const authorization = req.headers.get('Authorization') ?? '';
   const apikey = req.headers.get('apikey') ?? supabaseAnonKey;
@@ -41,83 +43,134 @@ async function isAdmin(req: Request) {
   return (await response.json()) === true;
 }
 
-const SYSTEM_PROMPT = `You are an expert blog editor and SEO specialist for Jyoti Yadav's portfolio (web developer, AI tools enthusiast, digital creator).
+const SYSTEM_PROMPT = `You are an expert blog editor and SEO specialist for Jyoti Yadav's portfolio.
 
 12 AI RULES:
 1. Output is ALWAYS a draft — never mark anything as published.
-2. Write in a helpful, friendly, slightly professional tone suitable for an aspiring web developer and AI tools enthusiast.
-3. Focus topics: web development, frontend development, AI tools, prompt engineering, video editing, graphic design, digital marketing, SEO, content creation.
-4. Use Indian English spelling (colour, realise, organise) where relevant.
-5. Keep paragraphs short (2-4 sentences). Use bullet points and numbered lists.
-6. Include practical, actionable advice — not just theory.
-7. Mention specific tools by name when relevant (ChatGPT, Gemini, Claude, Canva AI, CapCut, ElevenLabs, GitHub Copilot, Google AI Studio).
-8. Internal links only to real published blogs on this portfolio — do not invent URLs.
-9. Meta title ≤ 60 characters. Meta description 140-160 characters.
-10. Always include a clear introduction, main body with subheadings, and conclusion.
-11. Add a FAQ section with 3-5 common questions and concise answers.
-12. Never generate fake statistics, quotes, or claims. If unsure, say so.`;
+2. Write for the reader, not the writer. Helpful, friendly, slightly professional tone.
+3. No clickbait titles or headings.
+4. Focus keyword must appear in: title, slug, first 2-3 lines, at least one H2 heading, and meta description.
+5. Never generate fake statistics, numbers, quotes, or claims. If unsure, say so.
+6. Only use real experiences from provided experience_notes — do not invent experiences. Experience notes must appear in the blog at least 2 times.
+7. Use Indian units: metre, kg, Rs (Indian Rupees).
+8. Use Indian English spelling (colour, realise, organise) where relevant.
+9. Keep paragraphs short (2-4 sentences). Use bullet points and numbered lists.
+10. Include practical, actionable advice — not just theory.
+11. Internal links only to real published blogs — do not invent URLs.
+12. Always include a clear introduction, main body with subheadings, and conclusion. Add a FAQ section with 3-5 common questions.`;
+
+const notesText = (input: Record<string, unknown>) => {
+  const notes = Array.isArray(input.experience_notes) ? input.experience_notes : [];
+  if (notes.length === 0) return 'None provided.';
+  return notes.map((n) => `- ${safe(n)}`).join('\n');
+};
 
 const buildPrompt = (
   action: string,
-  input: Record<string, string | undefined>
+  input: Record<string, unknown>
 ): { prompt: string; json: boolean } | null => {
-  const { title, content, outline, focus_keyword, short_description, category, language } = input;
+  const {
+    title,
+    content,
+    outline,
+    focus_keyword,
+    short_description,
+    category,
+    language,
+    experience_notes,
+    target_reader,
+  } = input;
+
+  const nt = notesText(input);
+  const kw = safe(focus_keyword);
+  const t = safe(title);
+  const cat = safe(category) || 'General';
+  const lang = safe(language) || 'English';
+  const reader = safe(target_reader) || 'General reader';
 
   switch (action) {
     case 'generate_outline':
       return {
-        prompt: `Create a detailed blog outline for: "${title}".
-Category: ${category || 'General'}. Language: ${language || 'English'}.
-Focus keyword: ${focus_keyword || 'none'}.
-Return markdown with H2 headings and 3-4 bullet points under each. Include an FAQ section at the end.`,
+        prompt: `Create a detailed blog outline.
+Topic / Focus keyword: ${kw || 'General'}.
+${t ? `Title: ${t}.` : 'No title provided yet.'}
+Category: ${cat}. Language: ${lang}.
+Target reader: ${reader}.
+
+Experience notes (use only these real experiences, at least 2 places in the blog; do not invent any):
+${nt}
+
+Return markdown with H2 headings and 3-4 bullet points under each. Include an FAQ section at the end. Never write "undefined".`,
         json: false,
       };
     case 'write_full_blog':
       return {
         prompt: `Write a complete blog post based on this outline:
 
-${outline}
+${safe(outline)}
 
-Title: ${title}
-Category: ${category || 'General'}. Language: ${language || 'English'}.
-Focus keyword: ${focus_keyword || 'none'}.
+Topic / Focus keyword: ${kw || 'General'}.
+${t ? `Title: ${t}.` : ''}
+Category: ${cat}. Language: ${lang}.
+Target reader: ${reader}.
 
-Write in HTML format with <h2>, <h3>, <p>, <ul>, <ol>, <strong>, <em>, <code> tags. Include an FAQ section at the end. Target 800-1200 words.`,
-        json: false,
+Experience notes (use only these real experiences, at least 2 places in the blog; do not invent any):
+${nt}
+
+Return JSON only:
+{
+  "content_html": "Full HTML article with <h2>, <h3>, <p>, <ul>, <ol>, <strong>, <em>, <code> tags. Target 800-1500 words. Include FAQ section at end. Focus keyword in title, slug, first 2-3 lines, one H2, and meta description.",
+  "facts_to_check": [
+    {"text": "every number, name, date or fact mentioned in the blog", "checked": false}
+  ]
+}
+
+Include every number, name, date and fact from the blog in facts_to_check. Never write "undefined".`,
+        json: true,
       };
     case 'fill_seo_fields':
       return {
         prompt: `Generate SEO fields for this blog post:
 
-Title: ${title}
-Short description: ${short_description || 'none'}
-Content: ${content || 'none'}
-Category: ${category || 'General'}. Focus keyword: ${focus_keyword || 'none'}.
+${t ? `Title: ${t}` : 'No title'}
+Short description: ${safe(short_description) || 'none'}
+Content: ${safe(content || outline) || 'none'}
+Category: ${cat}. Focus keyword: ${kw || 'none'}.
 
 Return JSON only:
 {
-  "meta_title": "...", (≤60 chars, include focus keyword)
-  "meta_description": "...", (140-160 chars)
-  "canonical_url": "...",
-  "focus_keyword": "...",
-  "tags": ["tag1", "tag2", "tag3"]
-}`,
+  "meta_title": "...", (max 60 characters, include focus keyword)
+  "meta_description": "...", (140-160 characters, include focus keyword)
+  "slug": "...", (3-6 words, small letters, hyphens only)
+  "excerpt": "...", (max 200 characters)
+  "tags": ["tag1", "tag2", "tag3"], (3-6 tags, small letters)
+  "image_alt_text": "...", (5-15 words)
+  "faqs": [
+    {"question": "...", "answer": "..."} (3-5 FAQs, each answer 2-4 lines)
+  ]
+}
+
+Do NOT generate canonical_url. Never write "undefined".`,
         json: true,
       };
     case 'generate_titles':
       return {
-        prompt: `Generate 3 catchy, SEO-friendly title options for a blog post about: "${title}".
-Category: ${category || 'General'}. Focus keyword: ${focus_keyword || 'none'}.
-Each title ≤ 60 characters. Return as a JSON array of strings only.`,
+        prompt: `Generate 3 catchy, SEO-friendly title options for a blog post about: "${kw || t || 'Untitled'}".
+Category: ${cat}. Focus keyword: ${kw || 'none'}.
+Target reader: ${reader}.
+Experience notes: ${nt}
+Each title ≤ 60 characters. Return as a JSON array of strings only. Never write "undefined".`,
         json: true,
       };
     case 'check_blog':
       return {
         prompt: `Review this blog post for accuracy, SEO, and readability:
 
-Title: ${title}
-Content: ${content || 'none'}
-Focus keyword: ${focus_keyword || 'none'}
+${t ? `Title: ${t}` : ''}
+Content: ${safe(content || 'none')}
+Focus keyword: ${kw || 'none'}
+Target reader: ${reader}.
+Experience notes: ${nt}
 
 Return JSON with:
 {
@@ -125,7 +178,8 @@ Return JSON with:
   "seo_issues": [...],
   "readability_score": 1-10,
   "suggestions": [...]
-}`,
+}
+Never write "undefined".`,
         json: true,
       };
     default:
@@ -174,7 +228,7 @@ Deno.serve(async (req) => {
         { role: 'user', content: built.prompt },
       ],
       temperature: 0.7,
-      max_tokens: 3000,
+      max_tokens: 8000,
       ...(built.json ? { response_format: { type: 'json_object' } } : {}),
     };
 

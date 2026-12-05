@@ -95,6 +95,7 @@ const EMPTY = {
   faqs: [],
   image_source: '',
   facts_checked_box: false,
+  excerpt: '',
 };
 
 const siteUrl = import.meta.env.VITE_SITE_URL || '/portfolio/index.html';
@@ -129,6 +130,7 @@ const postToForm = (post) => ({
   faqs: Array.isArray(post.faqs) ? post.faqs : [],
   image_source: post.image_source ?? '',
   facts_checked_box: post.facts_checked_box ?? false,
+  excerpt: post.excerpt ?? '',
 });
 
 const formatDate = (value) => {
@@ -428,6 +430,7 @@ export default function BlogManager() {
       faqs: form.faqs.filter((f) => f.question.trim() && f.answer.trim()),
       image_source: form.image_source,
       facts_checked_box: form.facts_checked_box,
+      excerpt: form.excerpt.trim(),
     };
 
     setSaving(true);
@@ -515,6 +518,8 @@ export default function BlogManager() {
         category: form.category,
         language: form.language,
         focus_keyword: form.focus_keyword,
+        experience_notes: form.experience_notes,
+        target_reader: form.target_reader,
       });
       setForm((current) => ({
         ...current,
@@ -541,10 +546,19 @@ export default function BlogManager() {
         category: form.category,
         language: form.language,
         focus_keyword: form.focus_keyword,
+        experience_notes: form.experience_notes,
+        target_reader: form.target_reader,
       });
+      let parsed = {};
+      try {
+        parsed = JSON.parse(result.content || '{}');
+      } catch (_) {
+        parsed = {};
+      }
       setForm((current) => ({
         ...current,
-        ai_full_content: result.content || '',
+        content: parsed.content_html || '',
+        facts_to_check: Array.isArray(parsed.facts_to_check) ? parsed.facts_to_check : [],
         status: 'draft', // AI output always saved as Draft
       }));
       setToast({ kind: 'success', message: 'Full blog written as Draft. Review before publishing.' });
@@ -568,6 +582,8 @@ export default function BlogManager() {
         content: form.content || form.ai_full_content,
         category: form.category,
         focus_keyword: form.focus_keyword,
+        experience_notes: form.experience_notes,
+        target_reader: form.target_reader,
       });
       let parsed = {};
       try {
@@ -579,9 +595,12 @@ export default function BlogManager() {
         ...current,
         meta_title: parsed.meta_title || current.meta_title,
         meta_description: parsed.meta_description || current.meta_description,
-        canonical_url: parsed.canonical_url || current.canonical_url,
+        slug: parsed.slug || current.slug,
+        excerpt: parsed.excerpt || current.excerpt,
+        image_alt_text: parsed.image_alt_text || current.image_alt_text,
+        tags: Array.isArray(parsed.tags) ? parsed.tags.filter((t) => t) : current.tags,
+        faqs: Array.isArray(parsed.faqs) ? parsed.faqs : current.faqs,
         focus_keyword: parsed.focus_keyword || current.focus_keyword,
-        tags: parsed.tags ? parsed.tags.filter((t) => t) : current.tags,
         ai_seo_fields: parsed,
       }));
       setToast({ kind: 'success', message: 'SEO fields filled. Review and adjust.' });
@@ -603,6 +622,8 @@ export default function BlogManager() {
         title: form.title,
         category: form.category,
         focus_keyword: form.focus_keyword,
+        experience_notes: form.experience_notes,
+        target_reader: form.target_reader,
       });
       let opts = [];
       try {
@@ -631,6 +652,8 @@ export default function BlogManager() {
         title: form.title,
         content: form.content || form.ai_full_content,
         focus_keyword: form.focus_keyword,
+        experience_notes: form.experience_notes,
+        target_reader: form.target_reader,
       });
       let parsed = {};
       try {
@@ -1013,6 +1036,13 @@ export default function BlogManager() {
                 </p>
               </label>
             </div>
+            <Field
+              label="Excerpt"
+              value={form.excerpt}
+              onChange={(value) => update('excerpt', value)}
+              placeholder="Short excerpt shown in search results (max 200 chars)"
+              maxLength="200"
+            />
             <Field
               label="Canonical URL"
               value={form.canonical_url}
