@@ -193,7 +193,7 @@
 
     if (Array.isArray(blogs.items) && blogs.items.length) {
       D.blogs = blogs.items
-        .filter((b) => b.is_published !== false)
+        .filter((b) => b.status === 'published' || b.status == null || b.is_published !== false)
         .map((b) => ({
           id: b.id,
           title: b.title || '',

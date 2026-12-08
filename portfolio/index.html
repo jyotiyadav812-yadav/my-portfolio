@@ -236,22 +236,25 @@ function useBlogs(){
   E(()=>{
     let active = true;
     (async()=>{
-      try {
-        const url = window.PORTFOLIO_SUPABASE_URL || 'https://ytifshsbiqtntgjshqpm.supabase.co';
-        const key = window.PORTFOLIO_SUPABASE_KEY || 'sb_publishable_G9RXhsTAqSDPOIs0Sbbe3g_THoGdzJc';
-        const response = await fetch(`${url}/rest/v1/blogs?select=*&status=eq.published&order=published_at.desc`, {
-          headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      const urlx = window.PORTFOLIO_SUPABASE_URL || 'https://ytifshsbiqtntgjshqpm.supabase.co';
+      const keyx = window.PORTFOLIO_SUPABASE_KEY || 'sb_publishable_G9RXhsTAqSDPOIs0Sbbe3g_THoGdzJc';
+      const fallback = () => (window.PORTFOLIO_FALLBACK_BLOGS || []).filter(b => b.hide_from_google !== true);
+      const tryFetch = async (query) => {
+        const res = await fetch(`${urlx}/rest/v1/blogs?select=*&${query}&order=published_at.desc`, {
+          headers: { apikey: keyx, Authorization: `Bearer ${keyx}`, 'Content-Type': 'application/json' },
           cache: 'no-store',
         });
+        if (!res.ok) return null;
+        return res.json();
+      };
+      try {
+        let data = await tryFetch('status=eq.published');
+        if (!data || data.length === 0) data = await tryFetch('is_published=eq.true');
         if (!active) return;
-        if (response.ok) {
-          const data = await response.json();
-          if (active) setBlogs((data || []).filter(b => b.hide_from_google !== true));
-        } else {
-          setBlogs((window.PORTFOLIO_FALLBACK_BLOGS || []).filter(b => b.hide_from_google !== true));
-        }
+        const fetched = (data || []).filter(b => b.hide_from_google !== true);
+        if (active) setBlogs(fetched.length ? fetched : fallback());
       } catch (err) {
-        if (active) setBlogs((window.PORTFOLIO_FALLBACK_BLOGS || []).filter(b => b.hide_from_google !== true));
+        if (active) setBlogs(fallback());
       } finally {
         if (active) setBlogsLoading(false);
       }
