@@ -1,14 +1,16 @@
 {
+  "buildCommand": "npm run build",
+  "outputDirectory": "vercel-dist",
   "rewrites": [
-    { "source": "/admin/assets/:path*", "destination": "/portfolio/admin/assets/:path*" },
-    { "source": "/admin/favicon.svg", "destination": "/portfolio/admin/favicon.svg" },
-    { "source": "/admin/icons.svg", "destination": "/portfolio/admin/icons.svg" },
-    { "source": "/admin", "destination": "/portfolio/admin/index.html" },
-    { "source": "/admin/", "destination": "/portfolio/admin/index.html" },
-    { "source": "/admin/:path*", "destination": "/portfolio/admin/index.html" },
+    { "source": "/admin/assets/:path*", "destination": "/admin/assets/:path*" },
+    { "source": "/admin/favicon.svg", "destination": "/admin/favicon.svg" },
+    { "source": "/admin/icons.svg", "destination": "/admin/icons.svg" },
+    { "source": "/admin", "destination": "/admin/index.html" },
+    { "source": "/admin/", "destination": "/admin/index.html" },
+    { "source": "/admin/:path*", "destination": "/admin/index.html" },
     { "source": "/blog/:slug*", "destination": "/blog/:slug*/index.html" },
-    { "source": "/blog", "destination": "/portfolio/index.html" },
-    { "source": "/blog/", "destination": "/portfolio/index.html" },
-    { "source": "/:path*", "destination": "/portfolio/:path*" }
+    { "source": "/blog", "destination": "/index.html" },
+    { "source": "/blog/", "destination": "/index.html" },
+    { "source": "/:path*", "destination": "/index.html" }
   ]
 }
