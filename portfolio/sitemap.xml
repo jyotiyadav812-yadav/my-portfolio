@@ -10,4 +10,52 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://my-portfolio-portfolio-psi.vercel.app/blog/my-lifestyle</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-12-07T05:54:39.367451+00:00</lastmod>
+  </url>
+  <url>
+    <loc>https://my-portfolio-portfolio-psi.vercel.app/blog/digital-marketing-with-ai</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-12-02T05:54:48.678783+00:00</lastmod>
+  </url>
+  <url>
+    <loc>https://my-portfolio-portfolio-psi.vercel.app/blog/web-development-2026</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-12-02T05:54:48.678783+00:00</lastmod>
+  </url>
+  <url>
+    <loc>https://my-portfolio-portfolio-psi.vercel.app/blog/ai-tools-prompt-engineering</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-12-02T05:54:48.678783+00:00</lastmod>
+  </url>
+  <url>
+    <loc>https://my-portfolio-portfolio-psi.vercel.app/blog/video-editing-storytelling</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-12-02T05:54:48.678783+00:00</lastmod>
+  </url>
+  <url>
+    <loc>https://my-portfolio-portfolio-psi.vercel.app/blog/graphic-design-basics</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-12-02T05:54:48.678783+00:00</lastmod>
+  </url>
+  <url>
+    <loc>https://my-portfolio-portfolio-psi.vercel.app/blog/seo-foundations</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-12-02T05:54:48.678783+00:00</lastmod>
+  </url>
+  <url>
+    <loc>https://my-portfolio-portfolio-psi.vercel.app/blog/content-creation-workflow</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-12-02T05:54:48.678783+00:00</lastmod>
+  </url>
 </urlset>
