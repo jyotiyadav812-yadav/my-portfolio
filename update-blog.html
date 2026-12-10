@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Update My Lifestyle Blog</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #F8F7FF; color: #25243A; padding: 2rem; }
+  .container { max-width: 600px; margin: 0 auto; background: #fff; padding: 2rem; border-radius: 1rem; box-shadow: 0 4px 20px rgba(139,92,246,0.15); }
+  h1 { color: #8B5CF6; margin-bottom: 1rem; font-size: 1.5rem; }
+  p { margin-bottom: 1rem; font-size: 0.95rem; color: #25243A80; }
+  .btn { display: inline-block; background: linear-gradient(90deg, #8B5CF6, #67DDF5); color: #fff; border: none; padding: 0.75rem 1.5rem; border-radius: 2rem; font-weight: 600; cursor: pointer; text-decoration: none; width: 100%; font-size: 1rem; }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  #status { margin-top: 1rem; padding: 1rem; border-radius: 0.5rem; display: none; font-size: 0.9rem; }
+  .success { background: #ECFDF5; color: #166534; border: 1px solid #BBF7D0; }
+  .error { background: #FEF2F2; color: #B91C1C; border: 1px solid #FCA5A5; }
+  .info { background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+  small { display: block; margin-top: 1.5rem; color: #25243A60; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Update My Lifestyle Blog</h1>
+  <p>Click the button below to update your "my-lifestyle" blog with the correct H1/H2/H3 structure. This will publish it directly to your Supabase database.</p>
+  <button class="btn" id="updateBtn">Update Blog Now</button>
+  <div id="status"></div>
+  <small>This uses your existing Supabase connection (already configured in your portfolio). No password needed.</small>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://ytifshsbiqtntgjshqpm.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_G9RXhsTAqSDPOIs0Sbbe3g_THoGdzJc';
+
+const content = `<h2>Why a Balanced Daily Routine Matters</h2>
+
+A balanced daily routine helps you stay productive, healthy, and happy. It is not about doing everything perfectly — it is about giving proper time to work, health, and personal growth every single day. Having a balanced daily routine means you do not burn out by the end of the week.
+
+<h2>My Morning Routine</h2>
+
+I wake up at 6 AM and start the day with warm water. Then I do light stretching for ten minutes. After that, I read or listen to a podcast for thirty minutes before checking any messages. This quiet morning time keeps me calm for the rest of the day.
+
+<h2>Work and Focus Hours</h2>
+
+I use my most energetic hours for deep work such as writing or coding. I take short breaks every ninety minutes to step away from the screen. This habit keeps my mind fresh and stops me from feeling tired too soon.
+
+<h2>Health and Wellness</h2>
+
+I follow a simple plate method — half vegetables, quarter protein like dal or paneer, and quarter whole grains like roti or brown rice. I drink at least two litres of water daily and exercise three to four times a week. Health is built daily, not fixed later.
+
+<h2>Experience Notes: What Worked for Me</h2>
+
+Planning my top three tasks the night before helped me the most. I wake up knowing exactly what matters. Another good habit was keeping my phone away during the first hour of the day. This stopped me from reacting to notifications and let me start on my own terms.
+
+<h2>Experience Notes: Mistakes I Made</h2>
+
+I used to skip breakfast and work through lunch thinking I was saving time. By 3 PM, I felt exhausted and could not focus. I also tried copying someone else's routine exactly, which did not suit my life at all. I learned that a routine must match your own energy.
+
+<h2>Evening Wind-Down</h2>
+
+I spend evenings with family and plan the next day. I write down what went well and what I want to improve. I stay away from screens for thirty minutes before bed and try to sleep by 11 PM. Good sleep makes the next morning easier.
+
+<h2>Conclusion: Balance Over Perfection</h2>
+
+A balanced daily routine is not about being perfect every day. It is about consistently showing up for your health, work, and relationships. Small daily habits create a life you genuinely enjoy living.
+
+<h2>Frequently Asked Questions</h2>
+
+<h3>How do I start a new habit without feeling overwhelmed?</h3>
+Start with a five-minute version of the habit. Mark each day on a simple calendar. Small wins build momentum over time.
+
+<h3>What is a quick, healthy snack for busy days?</h3>
+Roasted chana, mixed nuts, or a fruit-yogurt parfait are easy and nutritious options you can prepare in minutes.
+
+<h3>How often should I review my lifestyle plan?</h3>
+Review it once every Sunday evening. Adjust one or two things based on what worked and what did not during the past week.
+
+<h3>Is it necessary to exercise every day?</h3>
+No. Consistency matters more than intensity. Even a fifteen-minute walk counts if you do it regularly.
+
+<h3>Can I follow someone else's routine exactly?</h3>
+No. Your routine should suit your own energy and lifestyle. Copying someone else often leads to frustration and quitting.`;
+
+const btn = document.getElementById('updateBtn');
+const status = document.getElementById('status');
+
+function show(msg, type) {
+  status.style.display = 'block';
+  status.className = type === 'success' ? 'success' : type === 'error' ? 'error' : 'info';
+  status.textContent = msg;
+}
+
+btn.addEventListener('click', async () => {
+  btn.disabled = true;
+  btn.textContent = 'Updating...';
+  show('Fetching blog from Supabase...', 'info');
+
+  try {
+    // Find the blog by slug
+    const findRes = await fetch(`${SUPABASE_URL}/rest/v1/blogs?select=id,title,status&slug=eq.my-lifestyle`, {
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!findRes.ok) {
+      throw new Error(`Failed to find blog: ${findRes.status}`);
+    }
+
+    const blogs = await findRes.json();
+    if (!blogs || blogs.length === 0) {
+      throw new Error("Blog 'my-lifestyle' not found in database");
+    }
+
+    const blogId = blogs[0].id;
+    show(`Found blog (ID: ${blogId}). Updating content...`, 'info');
+
+    // Update the blog
+    const updateRes = await fetch(`${SUPABASE_URL}/rest/v1/blogs?id=eq.${blogId}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation',
+      },
+      body: JSON.stringify({
+        content: content,
+        status: 'published',
+        updated_at: new Date().toISOString(),
+      }),
+    });
+
+    if (!updateRes.ok) {
+      const errText = await updateRes.text();
+      throw new Error(`Update failed: ${updateRes.status} ${errText}`);
+    }
+
+    show('Blog updated successfully! Status: published. Now run: npm run build && git push', 'success');
+    btn.textContent = 'Updated ✓';
+  } catch (err) {
+    show('Error: ' + err.message, 'error');
+    btn.disabled = false;
+    btn.textContent = 'Try Again';
+  }
+});
+</script>
+</body>
+</html>
