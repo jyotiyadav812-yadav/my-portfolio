@@ -5,6 +5,7 @@ import {
 } from 'react';
 import {
   AlertCircle,
+  Bell,
   Calendar,
   Check,
   CheckCircle2,
@@ -16,11 +17,14 @@ import {
   HelpCircle,
   Image,
   Palette,
+  PauseCircle,
+  PlayCircle,
   Plus,
   RefreshCw,
   Save,
   Trash2,
   X,
+  Zap,
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import ImageUpload from '../components/ImageUpload';
@@ -224,6 +228,13 @@ export default function BlogManager() {
   const [aiLoading, setAiLoading] = useState({ outline: false, content: false, seo: false, titles: false });
   const [titleOptions, setTitleOptions] = useState([]);
   const [checkResults, setCheckResults] = useState(null);
+  const [autoPublishEnabled, setAutoPublishEnabled] = useState(false);
+  const [autoPublishLoading, setAutoPublishLoading] = useState(false);
+  const [pausedUntil, setPausedUntil] = useState<string | null>(null);
+  const [pauseLoading, setPauseLoading] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(true);
+  const [showNotifications, setShowNotifications] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -237,8 +248,33 @@ export default function BlogManager() {
     setLoading(false);
   };
 
+  const loadAutoPublishSettings = async () => {
+    const { data } = await supabase
+      .from('site_content')
+      .select('value')
+      .eq('key', 'blog_automation')
+      .single();
+    if (data?.value) {
+      setAutoPublishEnabled(data.value.auto_publish_enabled ?? false);
+      setPausedUntil(data.value.paused_until ?? null);
+    }
+  };
+
+  const loadNotifications = async () => {
+    setNotificationsLoading(true);
+    const { data } = await supabase
+      .from('notifications')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(20);
+    setNotifications(data || []);
+    setNotificationsLoading(false);
+  };
+
   useEffect(() => {
     load();
+    loadAutoPublishSettings();
+    loadNotifications();
   }, []);
 
   useEffect(() => {
@@ -514,6 +550,87 @@ export default function BlogManager() {
     load();
   };
 
+  const toggleAutoPublish = async () => {
+    setAutoPublishLoading(true);
+    try {
+      const newValue = !autoPublishEnabled;
+      const { error } = await supabase
+        .from('site_content')
+        .update({ value: { auto_publish_enabled: newValue, paused_until: pausedUntil } })
+        .eq('key', 'blog_automation');
+      if (error) throw error;
+      setAutoPublishEnabled(newValue);
+      setToast({ kind: 'success', message: `Auto-publish ${newValue ? 'enabled' : 'disabled'}.` });
+      loadNotifications();
+    } catch (err) {
+      setToast({ kind: 'error', message: err instanceof Error ? err.message : 'Failed to toggle auto-publish.' });
+    } finally {
+      setAutoPublishLoading(false);
+    }
+  };
+
+  const pauseAllScheduled = async () => {
+    setPauseLoading(true);
+    try {
+      const until = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(); // 1 week
+      const { error } = await supabase
+        .from('site_content')
+        .update({ value: { auto_publish_enabled: autoPublishEnabled, paused_until: until } })
+        .eq('key', 'blog_automation');
+      if (error) throw error;
+      setPausedUntil(until);
+      setToast({ kind: 'success', message: 'Auto-publish paused for 1 week.' });
+      loadNotifications();
+    } catch (err) {
+      setToast({ kind: 'error', message: err instanceof Error ? err.message : 'Failed to pause.' });
+    } finally {
+      setPauseLoading(false);
+    }
+  };
+
+  const resumeAutoPublish = async () => {
+    setPauseLoading(true);
+    try {
+      const { error } = await supabase
+        .from('site_content')
+        .update({ value: { auto_publish_enabled: autoPublishEnabled, paused_until: null } })
+        .eq('key', 'blog_automation');
+      if (error) throw error;
+      setPausedUntil(null);
+      setToast({ kind: 'success', message: 'Auto-publish resumed.' });
+      loadNotifications();
+    } catch (err) {
+      setToast({ kind: 'error', message: err instanceof Error ? err.message : 'Failed to resume.' });
+    } finally {
+      setPauseLoading(false);
+    }
+  };
+
+  const markNotificationRead = async (id) => {
+    await supabase.from('notifications').update({ read: true }).eq('id', id);
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  };
+
+  const markAllNotificationsRead = async () => {
+    await supabase.from('notifications').update({ read: true }).neq('read', true);
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+  };
+
+  const triggerAutoBlogNow = async () => {
+    setToast({ kind: 'info', message: 'Triggering auto-blog...' });
+    try {
+      const { data, error } = await supabase.functions.invoke('auto-blog-scheduler', {
+        body: { action: 'run_once' },
+      });
+      if (error) throw error;
+      setToast({ kind: 'success', message: data?.message || 'Auto-blog triggered.' });
+      load();
+      loadNotifications();
+    } catch (err) {
+      setToast({ kind: 'error', message: err instanceof Error ? err.message : 'Failed to trigger auto-blog.' });
+    }
+  };
+
   // AI Blog Agent — calls Supabase Edge Function (API key stays server-side)
   const aiInvoke = async (action, payload) => {
     const { data, error } = await supabase.functions.invoke('ai-blog-agent', {
@@ -764,6 +881,132 @@ export default function BlogManager() {
           <StatPill label="Scheduled" value={stats.scheduled} />
           <StatPill label="Drafts" value={stats.drafts} />
         </div>
+      </div>
+
+      {/* Auto-publish Controls */}
+      <div className="glass rounded-2xl p-5 border border-[#B69CFF]/30 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-3">
+              <Zap className="text-[#8B5CF6]" size={20} />
+              <span className="text-sm font-semibold text-[#25243A]">Auto-publish</span>
+            </div>
+            <button
+              type="button"
+              onClick={toggleAutoPublish}
+              disabled={autoPublishLoading}
+              className={`relative w-14 h-7 rounded-full transition-all ${
+                autoPublishEnabled ? 'bg-[#8B5CF6]' : 'bg-[#F8F7FF] border border-[#B69CFF]/40'
+              } disabled:opacity-50`}
+              aria-label={autoPublishEnabled ? 'Disable auto-publish' : 'Enable auto-publish'}
+            >
+              <span
+                className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow-md transition-all ${
+                  autoPublishEnabled ? 'translate-x-7' : ''
+                }`}
+              >
+                {autoPublishEnabled ? <Check className="w-4 h-4 text-[#8B5CF6]" /> : <X className="w-4 h-4 text-[#B69CFF]" />}
+              </span>
+            </button>
+            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+              autoPublishEnabled ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
+            }`}>
+              {autoPublishEnabled ? 'ON' : 'OFF'}
+            </span>
+          </div>
+          <div className="flex items-center gap-3 flex-wrap">
+            {pausedUntil ? (
+              <>
+                <span className="text-xs text-[#25243A]/60 bg-amber-50 px-3 py-1 rounded-full">
+                  Paused until {new Date(pausedUntil).toLocaleDateString('en-IN')}
+                </span>
+                <button
+                  type="button"
+                  onClick={resumeAutoPublish}
+                  disabled={pauseLoading}
+                  className="rounded-xl border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-100 transition disabled:opacity-50 flex items-center gap-1.5"
+                >
+                  <PlayCircle size={12} /> Resume
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={pauseAllScheduled}
+                disabled={pauseLoading || !autoPublishEnabled}
+                className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100 transition disabled:opacity-50 flex items-center gap-1.5"
+              >
+                <PauseCircle size={12} /> Pause for 1 week
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={triggerAutoBlogNow}
+              disabled={aiLoading.outline || aiLoading.content || aiLoading.seo || aiLoading.titles}
+              className="rounded-xl border border-[#8B5CF6] bg-[#F3EDFF] px-3 py-1.5 text-xs font-semibold text-[#8B5CF6] hover:bg-[#E9DDFF] transition disabled:opacity-50 flex items-center gap-1.5"
+            >
+              <RefreshCw size={12} className={(aiLoading.outline || aiLoading.content || aiLoading.seo || aiLoading.titles) ? 'animate-spin' : ''} />
+              Trigger Now
+            </button>
+          </div>
+        </div>
+        <p className="text-xs text-[#25243A]/50">
+          ON: Auto-blog runs weekly via cron → Scheduled (48h delay) → Auto-publish if all 14 SEO checks pass.
+          OFF: All auto-blogs go to Draft. "Pause" stops cron for 1 week. "Trigger Now" runs once manually.
+        </p>
+      </div>
+
+      {/* Notifications Bell */}
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setShowNotifications(!showNotifications)}
+          className="relative p-2 rounded-xl bg-white/80 border border-[#B69CFF]/30 hover:bg-[#F3EDFF] transition"
+          aria-label="Notifications"
+        >
+          <Bell size={20} className="text-[#25243A]/70" />
+          {notifications.some((n) => !n.read) && (
+            <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs font-bold flex items-center justify-center">
+              {notifications.filter((n) => !n.read).length > 9 ? '9+' : notifications.filter((n) => !n.read).length}
+            </span>
+          )}
+        </button>
+        {showNotifications && (
+          <div className="absolute right-0 top-full mt-2 w-96 glass rounded-2xl border border-[#B69CFF]/30 shadow-lg p-4 z-50">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="font-semibold text-[#25243A]">Notifications</h4>
+              {notifications.some((n) => !n.read) && (
+                <button
+                  type="button"
+                  onClick={markAllNotificationsRead}
+                  className="text-xs text-[#8B5CF6] hover:underline"
+                >
+                  Mark all read
+                </button>
+              )}
+            </div>
+            {notificationsLoading ? (
+              <p className="text-sm text-[#25243A]/50 text-center py-4">Loading...</p>
+            ) : notifications.length === 0 ? (
+              <p className="text-sm text-[#25243A]/50 text-center py-4">No notifications yet</p>
+            ) : (
+              <div className="space-y-2 max-h-64 overflow-y-auto">
+                {notifications.map((n) => (
+                  <div
+                    key={n.id}
+                    className={`p-3 rounded-xl text-sm ${!n.read ? 'bg-[#F3EDFF] border border-[#B69CFF]/30' : 'bg-white/60'}`}
+                    onClick={() => !n.read && markNotificationRead(n.id)}
+                  >
+                    <p className="text-[#25243A]/80">{n.message}</p>
+                    <p className="text-xs text-[#25243A]/40 mt-1">
+                      {new Date(n.created_at).toLocaleString('en-IN')}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <Toast toast={toast} onRemove={() => setToast(null)} />
@@ -1663,6 +1906,11 @@ export default function BlogManager() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={post.status} />
+                    {post.auto_published && (
+                      <span className="rounded-full bg-[#E9DDFF] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8B5CF6] flex items-center gap-1">
+                        <Zap size={10} /> Auto
+                      </span>
+                    )}
                     {post.category && (
                       <span className="rounded-full bg-[#F8F7FF] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8B5CF6]">
                         {post.category}
@@ -1672,8 +1920,40 @@ export default function BlogManager() {
                   </div>
                   <p className="mt-1.5 truncate text-sm font-bold text-[#25243A]">{post.title}</p>
                   <p className="truncate text-xs text-[#25243A]/55">/blog/{post.slug}</p>
+                  {post.needs_review && (
+                    <p className="mt-1 text-xs text-red-600 flex items-center gap-1">
+                      <AlertCircle size={12} /> Needs review — SEO checks failed
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
+                  {post.auto_published && post.status === 'published' && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const confirmed = await confirmDelete({
+                          title: 'Unpublish auto-blog',
+                          description: `Unpublish "${post.title}"? This will move it to Draft. Enter admin password.`,
+                          confirmLabel: 'Unpublish',
+                        });
+                        if (!confirmed) return;
+                        const { error } = await supabase
+                          .from('blogs')
+                          .update({ status: 'draft', auto_published: false, updated_at: new Date().toISOString() })
+                          .eq('id', post.id);
+                        if (error) {
+                          setToast({ kind: 'error', message: error.message });
+                          return;
+                        }
+                        setToast({ kind: 'success', message: 'Auto-blog unpublished to Draft.' });
+                        load();
+                      }}
+                      className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700 hover:bg-amber-100 hover:border-amber-300 transition"
+                      aria-label={`Unpublish ${post.title}`}
+                    >
+                      <EyeOff size={15} /> Unpublish
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => toggleStatus(post)}
