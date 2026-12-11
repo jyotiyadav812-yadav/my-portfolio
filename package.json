@@ -24,6 +24,7 @@
   },
   "homepage": "https://github.com/jyotiyadav812-yadav/my-portfolio#readme",
   "dependencies": {
+    "googleapis": "^191.0.0",
     "node-fetch": "^2.7.0"
   }
 }
