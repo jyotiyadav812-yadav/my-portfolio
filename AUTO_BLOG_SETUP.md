@@ -1,5 +1,37 @@
 # Auto-Blog Automation System — Setup Guide
 
+## API Keys — Kitni aur kaun si chahiye?
+
+### Zaroori (3)
+
+| # | Key / Secret | Kahan se milegi | Kahan daalni hai |
+|---|--------------|-----------------|------------------|
+| 1 | `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` | Supabase project settings — Edge Function deploy karte waqt **automatically mil jaati hain** | Manually kuch nahi karna |
+| 2 | `AI_API_KEY` (Groq) | [console.groq.com](https://console.groq.com) — free account banao → API Keys → Create | Supabase Dashboard → Edge Functions → Secrets |
+| 3 | `CRON_SECRET` | Koi account nahi chahiye — khud generate karo: `openssl rand -hex 16` | Supabase Secrets **aur** `cron_auto_blog.sql` dono me same value |
+
+> Note: Supabase publishable/anon key pehle se repo (`portfolio/cms.js`) me hai — uske bina site DB read nahi kar sakti.
+
+### Recommended (2, free)
+
+| # | Key | Kahan se milegi | Kaam |
+|---|-----|-----------------|------|
+| 4 | `PEXELS_API_KEY` (ya `UNSPLASH_ACCESS_KEY`) | [pexels.com/api](https://www.pexels.com/api/) / [unsplash.com/developers](https://unsplash.com/developers) | Auto cover image. Purana `source.unsplash.com` band ho chuka hai, isliye ab official API use hoti hai. Key na ho to `ogimage.png` fallback lagta hai. |
+| 5 | `DEPLOY_HOOK_URL` (Vercel) | Vercel → Project → Settings → Git → Deploy Hooks → Create Hook | Auto-publish ke baad static blog page + sitemap rebuild hota hai (SEO ke liye). |
+
+### Optional — Blogger cross-posting (agar portfolio ke saath Blogger par bhi post karna hai)
+
+| # | Key | Kahan se milegi |
+|---|-----|-----------------|
+| 6 | `BLOGGER_CLIENT_ID` + `BLOGGER_CLIENT_SECRET` | Google Cloud Console → APIs & Services → Credentials → OAuth Client |
+| 7 | `BLOGGER_REFRESH_TOKEN` + `BLOGGER_BLOG_ID` | `node get-refresh-token.js <code>` se token; Blog ID Blogger dashboard URL me |
+
+> Blogger wala `blogger-callback` Edge Function abhi repo me nahi hai — portfolio auto-blog ke liye iski zaroorat nahi, sirf cross-posting ke liye banana padega.
+
+**Short answer:** sirf **1 account (Groq)** banana hai. Supabase keys already hain, `CRON_SECRET` khud generate hota hai. Pexels + Vercel hook optional hain.
+
+---
+
 ## Files Created/Modified
 
 ### 1. Edge Function (Deploy via Supabase Dashboard)
@@ -41,13 +73,16 @@
 ### Step 1: Run Migration
 1. Go to Supabase Dashboard → SQL Editor
 2. Run `supabase/migrations/009_auto_blog_automation.sql`
-3. Verify: `blogs` table has new columns, `notifications` table exists
+   (or re-run the updated `supabase/setup_all.sql`, which now includes the same block)
+3. Verify: `blogs` table has `auto_published`, `needs_review`, `seo_checks`; `notifications` table exists; `status` check allows `scheduled`
 
-### Step 2: Deploy Edge Function
+> Purani 009 file ki pehli line corrupt thi (`uto-blog...`), isliye migration fail hota tha. Ab fix kar diya gaya hai.
+
+### Step 2: Deploy Edge Functions
 1. Go to Supabase Dashboard → Edge Functions
-2. Create new function: `auto-blog-scheduler`
-3. Paste contents of `supabase/functions/auto-blog-scheduler/index.ts`
-4. Deploy
+2. Create + deploy `auto-blog-scheduler` → paste `supabase/functions/auto-blog-scheduler/index.ts`
+3. Create + deploy `ai-blog-agent` → paste `supabase/functions/ai-blog-agent/index.ts` (manual AI writing in Blog Manager)
+4. Both functions need the secrets from Step 3.
 
 ### Step 3: Set Edge Function Secrets
 In Supabase Dashboard → Edge Functions → `auto-blog-scheduler` → Settings → Environment Variables:
@@ -57,17 +92,19 @@ In Supabase Dashboard → Edge Functions → `auto-blog-scheduler` → Settings 
 | `AI_API_KEY` | `gsk_...` | Groq Console |
 | `AI_API_URL` | `https://api.groq.com/openai/v1/chat/completions` | Fixed |
 | `AI_MODEL` | `openai/gpt-oss-120b` | Or your choice |
-| `SITE_URL` | `https://yourdomain.com` | Your portfolio URL |
+| `SITE_URL` | `https://my-portfolio-portfolio-psi.vercel.app` | Your portfolio URL |
 | `SUPABASE_URL` | Auto-filled | Dashboard |
 | `SUPABASE_SERVICE_ROLE_KEY` | Auto-filled | Dashboard |
 | `CRON_SECRET` | **Generate a random 32-char string** | `openssl rand -hex 16` |
+| `PEXELS_API_KEY` | Pexels API key (free) | Optional — auto cover images |
+| `UNSPLASH_ACCESS_KEY` | Unsplash access key (free) | Optional — alternative image source |
+| `DEPLOY_HOOK_URL` | Vercel deploy hook URL | Optional — rebuild static blog after publish |
+
+> Both `ai-blog-agent` and `auto-blog-scheduler` read these secrets; set them once at project level.
 
 ### Step 4: Configure Cron Job
 1. Run `supabase/cron_auto_blog.sql` in SQL Editor
-2. **Replace placeholders:**
-   - `YOUR_PROJECT_REF` → Your project ref (from dashboard URL)
-   - `YOUR_ANON_KEY` → Anon public key (Settings → API)
-   - `CRON_SECRET_PLACEHOLDER` → Same `CRON_SECRET` from Step 3
+2. Project ref + publishable key already filled in. **Only replace `CRON_SECRET_PLACEHOLDER`** with the same `CRON_SECRET` from Step 3.
 3. Verify: `select * from cron.job;`
 
 ### Step 5: Test (Auto-Publish OFF)
@@ -118,6 +155,11 @@ In Supabase Dashboard → Edge Functions → `auto-blog-scheduler` → Settings 
 ---
 
 ## Important Notes
+
+### Automation behaviour
+- Bot kabhi bhi "Facts Checked" box khud tick nahi karta. Isliye woh human-only check auto-schedule gate se exclude hai — baaki 13 machine checks pass hone par post **Scheduled** hota hai aur 48 ghante review window milti hai.
+- Cover image: `PEXELS_API_KEY` → Pexels, warna `UNSPLASH_ACCESS_KEY` → Unsplash, warna `ogimage.png` fallback. (`source.unsplash.com` service band hai.)
+- Publish hone ke baad `DEPLOY_HOOK_URL` set ho to Vercel rebuild trigger hota hai, jisse `/blog/:slug` ka static page aur sitemap update ho jaate hain.
 
 ### Security
 - **No keys in code** — all secrets in Supabase Dashboard

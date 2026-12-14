@@ -1,4 +1,9 @@
-uto-blog automation: new fields and notifications table
+-- Auto-blog automation: new fields, scheduled status, and notifications table
+
+-- Allow the 'scheduled' status used by the auto-blog scheduler.
+alter table public.blogs drop constraint if exists blogs_status_check;
+alter table public.blogs add constraint blogs_status_check
+  check (status in ('draft', 'scheduled', 'published'));
 
 -- Add auto-publish fields to blogs table
 alter table public.blogs
@@ -47,15 +52,10 @@ create index if not exists notifications_created_at_idx
 create index if not exists notifications_read_idx
   on public.notifications (read);
 
--- Trigger for updated_at
-drop trigger if exists notifications_set_updated_at on public.notifications;
-create trigger notifications_set_updated_at
-before update on public.notifications
-for each row execute function public.set_updated_at();
-
--- Site content key for blog automation settings
+-- Site content key for blog automation settings.
+-- do nothing on conflict so re-running the migration never resets the admin toggle.
 insert into public.site_content (key, value)
 values ('blog_automation', '{"auto_publish_enabled": false, "paused_until": null}'::jsonb)
-on conflict (key) do update set value = excluded.value;
+on conflict (key) do nothing;
 
-notify pgrst, 'reload schema';-- A
+notify pgrst, 'reload schema';

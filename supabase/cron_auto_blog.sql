@@ -1,25 +1,33 @@
 -- Auto-blog scheduler cron job
--- Run in Supabase SQL Editor AFTER deploying the Edge Function
--- Replace YOUR_PROJECT_REF and YOUR_ANON_KEY with actual values
--- CRON_SECRET must match the CRON_SECRET env var set in Supabase Dashboard > Edge Functions
+-- Run in Supabase SQL Editor AFTER deploying the Edge Function.
+-- CRON_SECRET here MUST match the CRON_SECRET env var set in
+-- Supabase Dashboard > Edge Functions > Secrets.
 
--- Enable pg_cron extension (run once)
+-- Enable pg_cron + pg_net extensions (run once)
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
+-- Replace CRON_SECRET_PLACEHOLDER below with your real CRON_SECRET
+-- (generate one with: openssl rand -hex 16).
+-- Remove any existing job with the same name before re-scheduling.
+select cron.unschedule('auto-blog-scheduler')
+where exists (select 1 from cron.job where jobname = 'auto-blog-scheduler');
+
 -- Schedule: Every Monday, Wednesday, Friday at 9:00 AM IST (03:30 UTC)
--- Adjust cron expression as needed
 select cron.schedule(
   'auto-blog-scheduler',
   '30 3 * * 1,3,5',  -- 9:00 AM IST = 03:30 UTC, Mon/Wed/Fri
   $$
   select net.http_post(
-    url := 'https://YOUR_PROJECT_REF.supabase.co/functions/v1/auto-blog-scheduler',
-    headers := '{"Content-Type": "application/json", "Authorization": "Bearer YOUR_ANON_KEY", "x-cron-secret": "CRON_SECRET_PLACEHOLDER"}'::jsonb,
+    url := 'https://ytifshsbiqtntgjshqpm.supabase.co/functions/v1/auto-blog-scheduler',
+    headers := '{"Content-Type": "application/json", "apikey": "sb_publishable_G9RXhsTAqSDPOIs0Sbbe3g_THoGdzJc", "Authorization": "Bearer sb_publishable_G9RXhsTAqSDPOIs0Sbbe3g_THoGdzJc", "x-cron-secret": "CRON_SECRET_PLACEHOLDER"}'::jsonb,
     body := '{"action": "run_scheduled"}'::jsonb
   );
   $$
 );
+
+-- If the function rejects the request with 401, redeploy it with JWT verification
+-- disabled (the x-cron-secret check still protects it), or use your legacy anon JWT.
 
 -- To unschedule later:
 -- select cron.unschedule('auto-blog-scheduler');

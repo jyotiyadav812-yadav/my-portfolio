@@ -13,6 +13,9 @@ const aiApiUrl = Deno.env.get('AI_API_URL') ?? 'https://api.groq.com/openai/v1/c
 const aiModel = Deno.env.get('AI_MODEL') ?? 'openai/gpt-oss-120b';
 const siteUrl = Deno.env.get('SITE_URL') ?? 'https://your-domain.com';
 const cronSecret = Deno.env.get('CRON_SECRET') ?? '';
+const pexelsApiKey = Deno.env.get('PEXELS_API_KEY') ?? '';
+const unsplashAccessKey = Deno.env.get('UNSPLASH_ACCESS_KEY') ?? '';
+const deployHookUrl = Deno.env.get('DEPLOY_HOOK_URL') ?? '';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -23,6 +26,29 @@ const json = (body: unknown, status = 200) =>
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
+const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+
+async function isAdmin(req: Request): Promise<boolean> {
+  const authorization = req.headers.get('Authorization') ?? '';
+  const apikey = req.headers.get('apikey') ?? supabaseAnonKey;
+  if (!authorization || !apikey) return false;
+
+  try {
+    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/is_admin`, {
+      method: 'POST',
+      headers: {
+        apikey,
+        Authorization: authorization,
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+    });
+    if (!response.ok) return false;
+    return (await response.json()) === true;
+  } catch {
+    return false;
+  }
+}
 
 const SYSTEM_PROMPT = `You are Jyoti Yadav's AI blog manager. Write helpful, practical blogs for Indian creators, developers, and marketers.
 
@@ -373,9 +399,56 @@ Return JSON only:
   }
 }
 
-async function fetchCoverImage(focusKeyword: string): Promise<string> {
-  const encoded = encodeURIComponent(focusKeyword);
-  return `https://source.unsplash.com/featured/1200x630/?${encoded}`;
+type CoverImage = { url: string; source: 'pexels' | 'unsplash' | 'mine' };
+
+// source.unsplash.com is shut down; use the official Pexels/Unsplash APIs when a key is provided.
+async function fetchCoverImage(focusKeyword: string): Promise<CoverImage> {
+  const query = encodeURIComponent(focusKeyword);
+  const fallback: CoverImage = { url: `${siteUrl}/ogimage.png`, source: 'mine' };
+
+  if (pexelsApiKey) {
+    try {
+      const res = await fetch(
+        `https://api.pexels.com/v1/search?query=${query}&per_page=1&orientation=landscape`,
+        { headers: { Authorization: pexelsApiKey } }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const url = data?.photos?.[0]?.src?.landscape;
+        if (url) return { url, source: 'pexels' };
+      }
+    } catch (err) {
+      console.warn('Pexels image fetch failed:', err);
+    }
+  }
+
+  if (unsplashAccessKey) {
+    try {
+      const res = await fetch(
+        `https://api.unsplash.com/search/photos?query=${query}&per_page=1&orientation=landscape`,
+        { headers: { Authorization: `Client-ID ${unsplashAccessKey}` } }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const url = data?.results?.[0]?.urls?.regular;
+        if (url) return { url, source: 'unsplash' };
+      }
+    } catch (err) {
+      console.warn('Unsplash image fetch failed:', err);
+    }
+  }
+
+  return fallback;
+}
+
+// Optional: rebuild the static portfolio so the new post gets its prerendered page + sitemap.
+async function triggerDeploy(): Promise<void> {
+  if (!deployHookUrl) return;
+  try {
+    await fetch(deployHookUrl, { method: 'POST' });
+  } catch (err) {
+    console.warn('Deploy hook failed:', err);
+  }
 }
 
 function runSeoChecks(form: Record<string, unknown>, allSlugs: string[]): Array<{id: string; label: string; pass: boolean}> {
@@ -502,12 +575,18 @@ Deno.serve(async (req) => {
   const cronSecretHeader = req.headers.get('x-cron-secret') ?? '';
   const isCronCall = cronSecret && (authHeader.includes(cronSecret) || cronSecretHeader === cronSecret);
 
+  // Ad-hoc runs must come from a logged-in admin; cron runs must present the cron secret.
+  if (!isCronCall && !(await isAdmin(req))) {
+    return json({ error: 'Unauthorized' }, 401);
+  }
+
   try {
     const body = await req.json();
     const action = body.action ?? 'run_once';
 
     // Always publish due scheduled posts first
-    await publishDueScheduled();
+    const publishedNow = await publishDueScheduled();
+    if (publishedNow > 0) await triggerDeploy();
 
     if (action === 'run_scheduled' || action === 'run_once') {
       if (action === 'run_scheduled' && !isCronCall) {
@@ -556,7 +635,7 @@ Deno.serve(async (req) => {
       const seo = await fillSeoFields(topic.focus, blogResult.content_html ?? '', topic);
 
       // Fetch cover image
-      const imageUrl = await fetchCoverImage(topic.focus);
+      const cover = await fetchCoverImage(topic.focus);
 
       // Prepare blog data
       const slug = seo.slug as string ?? topic.focus.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60);
@@ -582,9 +661,9 @@ Deno.serve(async (req) => {
         meta_description: seo.meta_description ?? '',
         meta_keywords: '',
         canonical_url: canonicalUrl,
-        image_url: imageUrl,
+        image_url: cover.url,
         image_alt_text: seo.image_alt_text ?? `Cover image for ${topic.focus}`,
-        image_source: 'unsplash',
+        image_source: cover.source,
         experience_notes: topic.experience_notes,
         facts_to_check: factsToCheck,
         faqs,
@@ -593,7 +672,11 @@ Deno.serve(async (req) => {
 
       const allSlugsForCheck = [...existingSlugs, slug];
       const seoChecks = runSeoChecks(formForSeoCheck, allSlugsForCheck);
-      const allPass = seoChecks.every(c => c.pass);
+      // "Facts Checked" is a human attestation, so the bot never ticks it.
+      // It is excluded from the auto-schedule gate; the post still waits 48h
+      // in "scheduled" state so the admin can review/fact-check before it goes live.
+      const humanOnlyChecks = new Set(['facts_checked_box']);
+      const allPass = seoChecks.every(c => c.pass || humanOnlyChecks.has(c.id));
 
       // Determine status
       const finalStatus = (autoPublishEnabled && !isPaused && allPass) ? 'scheduled' : 'draft';
@@ -604,7 +687,7 @@ Deno.serve(async (req) => {
         slug,
         short_description: seo.excerpt ?? '',
         content: finalContent,
-        image_url: imageUrl,
+        image_url: cover.url,
         image_alt_text: seo.image_alt_text ?? `Cover image for ${topic.focus}`,
         category: topic.category,
         status: finalStatus,
@@ -627,7 +710,7 @@ Deno.serve(async (req) => {
         custom_fields: [],
         sort_order: 0,
         faqs,
-        image_source: 'unsplash',
+        image_source: cover.source,
         facts_checked_box: false,
         excerpt: seo.excerpt ?? '',
         auto_published: finalStatus === 'scheduled',
@@ -657,6 +740,7 @@ Deno.serve(async (req) => {
 
     if (action === 'publish_due') {
       const published = await publishDueScheduled();
+      if (published > 0) await triggerDeploy();
       return json({ success: true, published });
     }
 
