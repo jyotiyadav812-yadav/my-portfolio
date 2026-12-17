@@ -602,10 +602,10 @@ Deno.serve(async (req) => {
         return json({ success: false, message: 'Auto-publish disabled or paused. Skipping.' });
       }
 
-      // Weekly limit check
+      // Weekly limit check (2 blogs per week)
       const thisWeek = await getThisWeekCount();
-      if (thisWeek >= 1) {
-        return json({ success: false, message: 'Weekly limit (1) reached. Skipping.' });
+      if (thisWeek >= 2) {
+        return json({ success: false, message: 'Weekly limit (2) reached. Skipping.' });
       }
 
       // Scheduled limit check

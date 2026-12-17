@@ -20,7 +20,7 @@ select cron.schedule(
   $$
   select net.http_post(
     url := 'https://ytifshsbiqtntgjshqpm.supabase.co/functions/v1/auto-blog-scheduler',
-    headers := '{"Content-Type": "application/json", "apikey": "sb_publishable_G9RXhsTAqSDPOIs0Sbbe3g_THoGdzJc", "Authorization": "Bearer sb_publishable_G9RXhsTAqSDPOIs0Sbbe3g_THoGdzJc", "x-cron-secret": "CRON_SECRET_PLACEHOLDER"}'::jsonb,
+    headers := '{"Content-Type": "application/json", "apikey": "sb_publishable_G9RXhsTAqSDPOIs0Sbbe3g_THoGdzJc", "Authorization": "Bearer sb_publishable_G9RXhsTAqSDPOIs0Sbbe3g_THoGdzJc", "x-cron-secret": "a91f4c7e2b8d5036fe1c9a74d2b60e85"}'::jsonb,
     body := '{"action": "run_scheduled"}'::jsonb
   );
   $$
