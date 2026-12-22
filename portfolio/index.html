@@ -230,6 +230,20 @@ const D={
   ["AI Student Career Agent","A concept for an AI agent that helps students explore career paths.","#B69CFF,#FFD6EA","🧭"],
   ["CSC Centre Website","A website for a Common Service Centre, built with a modern React stack.","#67DDF5,#B69CFF","🌐"]]
 };
+function normalizeBlog(post){
+  if(!post) return post;
+  const slug = post.slug || post.id;
+  return {
+    ...post,
+    id: post.id || slug,
+    slug,
+    short_description: post.short_description || post.description || '',
+    image_url: post.image_url || post.image || '',
+    category: post.category || post.tag || '',
+    published_at: post.published_at || post.date || '',
+    status: post.status || 'published',
+  };
+}
 function useBlogs(){
   const [blogs, setBlogs] = S([]);
   const [blogsLoading, setBlogsLoading] = S(true);
@@ -248,11 +262,25 @@ function useBlogs(){
         return res.json();
       };
       try {
-        let data = await tryFetch('status=eq.published');
-        if (!data || data.length === 0) data = await tryFetch('is_published=eq.true');
+        let merged = [];
+        try {
+          const localRes = await fetch('/blogs.json', { cache: 'no-store' });
+          if (localRes.ok) {
+            const local = await localRes.json();
+            if (Array.isArray(local)) merged = local.map(normalizeBlog).filter(b => b.slug && b.hide_from_google !== true);
+          }
+        } catch (err) { /* blogs.json is optional */ }
+        let remote = [];
+        try {
+          let data = await tryFetch('status=eq.published');
+          if (!data || data.length === 0) data = await tryFetch('is_published=eq.true');
+          remote = (data || []).filter(b => b.hide_from_google !== true).map(normalizeBlog);
+        } catch (err) { remote = []; }
         if (!active) return;
-        const fetched = (data || []).filter(b => b.hide_from_google !== true);
-        if (active) setBlogs(fetched.length ? fetched : fallback());
+        const bySlug = new Map(merged.map(b => [String(b.slug), b]));
+        remote.forEach(post => { if (post.slug && !bySlug.has(String(post.slug))) bySlug.set(String(post.slug), post); });
+        const combined = [...bySlug.values()].sort((a, b) => String(b.published_at || '').localeCompare(String(a.published_at || '')));
+        if (active) setBlogs(combined.length ? combined : (merged.length ? merged : fallback()));
       } catch (err) {
         if (active) setBlogs(fallback());
       } finally {

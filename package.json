@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "build": "cd admin-panel && npm install --include=dev && npm run build && cd .. && rm -rf vercel-dist && mkdir -p vercel-dist && cp -r portfolio/. vercel-dist/ && node prerender-blogs.js && rm -rf vercel-dist/.env vercel-dist/README.md vercel-dist/admin && mkdir -p vercel-dist/admin && cp -r admin-panel/dist/. vercel-dist/admin/",
-    "start": "node server.js"
+    "start": "node server.js",
+    "blog": "node agent/auto-blog-agent.js",
+    "blog:dry": "node agent/auto-blog-agent.js --dry-run"
   },
   "engines": {
     "node": ">=18.0.0"

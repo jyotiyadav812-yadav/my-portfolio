@@ -56,6 +56,85 @@ function blogCover(post) {
   return `<div style="width:100%;height:100%;border-radius:1.7rem;background:linear-gradient(135deg,#8B5CF6,#67DDF5);display:flex;align-items:center;justify-content:center;font-size:3rem;">✦</div>`;
 }
 
+function markdownToHtml(markdown) {
+  const inline = (text) => text
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^\w])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
+
+  const lines = String(markdown).replace(/\r\n/g, '\n').split('\n');
+  const out = [];
+  let list = null;
+
+  const flush = () => {
+    if (list) {
+      out.push(`</${list}>`);
+      list = null;
+    }
+  };
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) {
+      flush();
+      continue;
+    }
+    const heading = line.match(/^(#{1,3})\s+(.*)$/);
+    if (heading) {
+      flush();
+      const level = heading[1].length;
+      out.push(`<h${level}>${inline(heading[2])}</h${level}>`);
+      continue;
+    }
+    const bullet = line.match(/^[-*]\s+(.*)$/);
+    if (bullet) {
+      if (list !== 'ul') {
+        flush();
+        out.push('<ul>');
+        list = 'ul';
+      }
+      out.push(`<li>${inline(bullet[1])}</li>`);
+      continue;
+    }
+    const numbered = line.match(/^\d+[.)]\s+(.*)$/);
+    if (numbered) {
+      if (list !== 'ol') {
+        flush();
+        out.push('<ol>');
+        list = 'ol';
+      }
+      out.push(`<li>${inline(numbered[1])}</li>`);
+      continue;
+    }
+    flush();
+    out.push(`<p>${inline(line)}</p>`);
+  }
+  flush();
+  return out.join('\n');
+}
+
+function fetchLocalBlogs() {
+  const localPath = path.join(__dirname, 'vercel-dist', 'blogs.json');
+  if (!fs.existsSync(localPath)) return [];
+  try {
+    const raw = JSON.parse(fs.readFileSync(localPath, 'utf8'));
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((post) => post && post.slug && post.content)
+      .map((post) => ({
+        ...post,
+        short_description: post.short_description || post.description || '',
+        image_url: post.image_url || post.image || '',
+        published_at: post.published_at || post.date || '',
+        category: post.category || post.tag || '',
+        status: 'published',
+      }));
+  } catch (error) {
+    console.warn(`Could not read vercel-dist/blogs.json: ${error.message}`);
+    return [];
+  }
+}
+
 function generateBlogHtml(post) {
   const metaTitle = post.meta_title || post.title;
   const metaDesc = post.meta_description || post.short_description || 'Notes on digital marketing, web development, AI tools and creativity by Jyoti Yadav.';
@@ -87,7 +166,9 @@ function generateBlogHtml(post) {
     `).join('')
     : '';
 
-  const contentHtml = post.content || '';
+  const rawContent = post.content || '';
+  const looksLikeHtml = /^<(?:p|div|h[1-6]|ul|ol|li|blockquote|article|img|br)\b/i.test(rawContent.trim());
+  const contentHtml = looksLikeHtml ? rawContent : markdownToHtml(rawContent);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -203,8 +284,15 @@ function generateBlogHtml(post) {
 }
 
 async function main() {
-  const blogs = await fetchBlogs();
-  console.log(`Fetched ${blogs.length} published blogs`);
+  const remoteBlogs = await fetchBlogs();
+  const localBlogs = fetchLocalBlogs();
+  const bySlug = new Map();
+  localBlogs.forEach((post) => bySlug.set(String(post.slug), post));
+  remoteBlogs.forEach((post) => {
+    if (post.slug && !bySlug.has(String(post.slug))) bySlug.set(String(post.slug), post);
+  });
+  const blogs = [...bySlug.values()].sort((a, b) => String(b.published_at || '').localeCompare(String(a.published_at || '')));
+  console.log(`Using ${blogs.length} blogs (${localBlogs.length} from blogs.json, ${remoteBlogs.length} from Supabase)`);
 
   fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 
