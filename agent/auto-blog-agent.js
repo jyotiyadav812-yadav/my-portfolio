@@ -281,7 +281,8 @@ async function fetchImage(topic, slug) {
   }
 
   const url = new URL('https://pixabay.com/api/');
-  url.searchParams.set('q', topic);
+  // Pixabay rejects "q" values longer than 100 characters.
+  url.searchParams.set('q', String(topic || '').slice(0, 100));
   url.searchParams.set('image_type', 'photo');
   url.searchParams.set('orientation', 'horizontal');
   url.searchParams.set('per_page', '3');
@@ -423,7 +424,7 @@ async function main() {
     }
 
     post = makeUnique(post, used);
-    const image = await fetchImage(`${topic.title} ${post.title}`, post.slug);
+    const image = await fetchImage(post.title, post.slug);
     const entry = {
       title: post.title,
       tag: post.tag,
