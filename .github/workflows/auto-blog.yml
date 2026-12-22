@@ -14,6 +14,10 @@ on:
         description: 'Dry run (do not write blogs.json or commit)'
         type: boolean
         default: false
+      force:
+        description: 'Force generate now (ignore cadence)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -47,11 +51,20 @@ jobs:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           GOOGLE_CX: ${{ secrets.GOOGLE_CX }}
         run: |
-          ARGS="--count ${{ github.event.inputs.count || '1' }}"
-          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
-            ARGS="$ARGS --dry-run"
+          COUNT="${{ github.event.inputs.count || '1' }}"
+          DRY="${{ github.event.inputs.dry_run }}"
+          FORCE="${{ github.event.inputs.force }}"
+          if [ "$DRY" = "true" ]; then
+            if [ "$FORCE" = "true" ]; then
+              node agent/auto-blog-agent.js --now --count "$COUNT" --dry-run
+            else
+              node agent/auto-blog-agent.js --schedule --dry-run
+            fi
+          elif [ "$FORCE" = "true" ]; then
+            node agent/auto-blog-agent.js --now --count "$COUNT"
+          else
+            node agent/auto-blog-agent.js --schedule
           fi
-          node agent/auto-blog-agent.js $ARGS
 
       - name: Show recent commits
         if: always()

@@ -98,6 +98,43 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+const SCHEDULE_PATH = path.join(__dirname, 'blog-schedule.json');
+
+function readSchedule() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(SCHEDULE_PATH, 'utf8'));
+    return {
+      startedOn: parsed.startedOn || null,
+      lastGeneratedOn: parsed.lastGeneratedOn || null,
+      generatedCount: Number(parsed.generatedCount) || 0,
+    };
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.warn(`Could not read ${SCHEDULE_PATH}: ${error.message}`);
+    return { startedOn: null, lastGeneratedOn: null, generatedCount: 0 };
+  }
+}
+
+function writeSchedule(schedule) {
+  fs.writeFileSync(SCHEDULE_PATH, `${JSON.stringify(schedule, null, 2)}\n`);
+}
+
+function parseISODate(value) {
+  const [year, month, day] = String(value).split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+function daysBetween(startISO, endISO) {
+  return Math.round((parseISODate(endISO) - parseISODate(startISO)) / 86400000);
+}
+
+// Days 1-3 (indices 0-2) are daily; from day 4 onward, post on even indices (days 5, 7, 9...).
+function isScheduledDay(startISO, todayISO) {
+  const index = daysBetween(startISO, todayISO);
+  if (index < 0) return false;
+  if (index < 3) return true;
+  return index % 2 === 0;
+}
+
 function readBlogs() {
   if (!fs.existsSync(BLOGS_PATH)) return [];
   try {
@@ -306,12 +343,14 @@ function git(args) {
 }
 
 function commitBlogs(message) {
-  const add = git(['add', 'portfolio/blogs.json']);
+  const addArgs = ['portfolio/blogs.json'];
+  if (fs.existsSync(SCHEDULE_PATH)) addArgs.push('agent/blog-schedule.json');
+  const add = git(['add', ...addArgs]);
   if (add.status !== 0) {
     console.error(add.stderr || 'git add failed');
     return false;
   }
-  const status = git(['status', '--porcelain', 'portfolio/blogs.json']);
+  const status = git(['status', '--porcelain', ...addArgs]);
   if (!status.stdout.trim()) {
     console.log('No changes to commit.');
     return true;
@@ -343,7 +382,9 @@ Usage: node agent/auto-blog-agent.js [options]
 
 Options:
   --count <n>       Number of posts to generate (default: 1)
-  --dry-run         Generate and print, but do not write blogs.json or git
+  --schedule        Cadence mode: 3 daily posts, then alternate days (uses agent/blog-schedule.json)
+  --now             Force-generate now, ignoring the cadence (updates the schedule state)
+  --dry-run          Generate and print, but do not write blogs.json, schedule state or git
   --no-commit       Write blogs.json but do not commit
   --no-push         Commit but do not push
   -h, --help        Show this help
@@ -373,6 +414,32 @@ async function main() {
   if (!CONFIG.groqKey) {
     console.error('Missing GROQ_API_KEY. Add it to .env or export it (in CI, set the GitHub secret).');
     process.exit(1);
+  }
+
+  const scheduleMode = args.includes('--schedule');
+  const nowMode = args.includes('--now');
+  let scheduleState = null;
+
+  if (scheduleMode) {
+    scheduleState = readSchedule();
+    const today = todayIST();
+    if (!scheduleState.startedOn) scheduleState.startedOn = today;
+    if (scheduleState.lastGeneratedOn === today) {
+      console.log(`Already generated a post today (${today}). Schedule run skipped.`);
+      if (dryRun) console.log('(dry run: nothing written)');
+      return;
+    }
+    const index = daysBetween(scheduleState.startedOn, today);
+    if (!isScheduledDay(scheduleState.startedOn, today)) {
+      console.log(`Not scheduled today (day ${index + 1}: 3 daily, then alternate). Skipping schedule run.`);
+      if (dryRun) console.log('(dry run: nothing written)');
+      return;
+    }
+    if (count > 1) {
+      console.log('Schedule mode generates 1 post per run; using count=1.');
+      count = 1;
+    }
+    console.log(`Schedule day ${index + 1} (started ${scheduleState.startedOn}): generating 1 post.`);
   }
 
   let blogs = readBlogs();
@@ -456,6 +523,13 @@ async function main() {
   if (!created.length) {
     console.log('\nNo new posts generated. Nothing to commit.');
     return;
+  }
+
+  if (!dryRun && (scheduleMode || nowMode)) {
+    const state = scheduleMode ? scheduleState : readSchedule();
+    state.lastGeneratedOn = todayIST();
+    state.generatedCount = (state.generatedCount || 0) + created.length;
+    writeSchedule(state);
   }
 
   writeBlogs(nextBlogs);
