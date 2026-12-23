@@ -67,8 +67,15 @@ const NICHE_TOPICS = [
   'AI for everyday productivity for students',
   'emerging tech careers in India',
   'digital skills for job seekers in India',
+  'freelancing for Indian students 2026',
+  'make money online as a student India',
+  'college life hacks for Indian students',
+  'latest AI updates December 2026',
+  'new tech trends India 2026',
+  'student side hustle ideas India',
+  'Google Career Certificate worth it India',
 ];
-const TAGS = ['AI Tools', 'Tech', 'Student Career Tips'];
+const TAGS = ['AI Tools', 'Tech', 'Student Career Tips', 'Freelancing', 'Money', 'College Life', 'Trends'];
 
 const DAY_INDEX = Math.floor(Date.now() / 86400000);
 
