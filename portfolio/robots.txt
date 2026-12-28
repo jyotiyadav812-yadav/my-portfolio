@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://my-portfolio-portfolio-psi.vercel.app/sitemap.xml
+Sitemap: https://jyoti-yadav.vercel.app/sitemap.xml
